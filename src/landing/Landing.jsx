@@ -159,8 +159,8 @@ function Hero() {
   const ready = useReady()
   return (
     <section className={'hero-panel' + (ready ? ' ready' : '')} id="top">
-      <a href={`${DOCS}#alerting`} className="announce fx" style={{ '--fx': '0ms' }}>
-        <span className="new">NEW</span> Runs end to end: detect, explain, alert <span aria-hidden="true">→</span>
+      <a href={`${DOCS}#evaluation`} className="announce fx" style={{ '--fx': '0ms' }}>
+        <span className="new">NEW</span> Now tested on real chaos faults <span aria-hidden="true">→</span>
       </a>
       <h1 className="display"><Words lines={['One alert.', 'The real root cause.']} base={120} /></h1>
       <p className="hero-sub fx" style={{ '--fx': '650ms' }}>InfraMind turns a flood of Kubernetes signals into one incident, and tells you which service caused it, with proof.</p>
@@ -550,9 +550,9 @@ function Alerts() {
 
 function Quickstart() {
   const steps = [
-    ['Add your settings', 'make env-setup', 'Creates a private .env. An LLM key is optional.'],
+    ['Add your settings', 'cp .env.example .env', 'A private settings file. An LLM key is optional.'],
     ['Start everything', 'make up', 'A test cluster, a demo shop, monitoring and InfraMind.'],
-    ['See incidents', 'curl localhost:8080/incidents', 'Or open the Grafana dashboard on port 30300.'],
+    ['See incidents', 'curl localhost:8080/incidents', 'Turn on the shop\'s traffic first (off by default to save memory). Or open Grafana on port 30300.'],
   ]
   return (
     <section className="block" id="quickstart">
@@ -609,6 +609,7 @@ const FAQ = [
   ['Does the AI decide the root cause?', 'No. A fixed, repeatable ranking picks it. The LLM only writes the summary, and every claim must cite evidence.'],
   ['Do I need an LLM API key?', 'No. Without one the alert carries a plain template summary. With a key (Groq by default, or any OpenAI-compatible API) the LLM writes it. A local Ollama fallback can be switched on.'],
   ['What access does it need?', 'Read-only access to your cluster, plus your Prometheus, Loki and Jaeger.'],
+  ['Has it been tested on real failures?', 'Yes, on a test cluster. Chaos Mesh kills real pods and containers in the demo shop, and InfraMind is scored against 6 simpler methods. In the first runs it detected every fault within 3 seconds and ranked the killed service first in 7 of 9; the full benchmark is still being recorded, so there are no final numbers yet.'],
   ['Is it production-ready?', 'Not yet. It is a preview. The full pipeline runs on a local test cluster with a demo shop.'],
   ['Is it free?', 'Yes. It is open source under the MIT license.'],
 ]
