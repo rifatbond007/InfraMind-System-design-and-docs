@@ -6,7 +6,7 @@ import {
   useReveal, useScrolled, useCycle, useReady, Words, Scramble,
 } from './parts.jsx'
 
-const STATUS_DATE = '10 Nov 2026'
+const STATUS_DATE = '16 Nov 2026'
 const GITHUB = 'https://github.com/rifatbond007/inframind-core'
 
 // Deterministic pseudo-random numbers so the decorative graphics render the same every time.
@@ -581,9 +581,9 @@ function Quickstart() {
 
 function Roadmap() {
   const cols = [
-    ['Shipped', 'built', ['Anomaly detection', 'Incident grouping', 'Root cause ranking', 'LLM summaries with evidence', 'Alerts and incident API', 'Live end-to-end pipeline', 'Grafana dashboard']],
-    ['In progress', 'changed', ['Real chaos-fault runs', 'Benchmark results', 'Helm install on the cluster']],
-    ['Next', 'planned', ['Slack and email alerts', 'Kubernetes change tracking', 'Network and stress faults']],
+    ['Shipped', 'built', ['Anomaly detection', 'Incident grouping', 'Root cause ranking', 'LLM summaries with evidence', 'Alerts and incident API', 'Live end-to-end pipeline', 'Grafana dashboard', 'Real chaos-fault recording']],
+    ['In progress', 'changed', ['Benchmark results', 'Network and stress faults', 'Helm install on the cluster']],
+    ['Next', 'planned', ['Slack and email alerts', 'Kubernetes change tracking']],
   ]
   return (
     <section className="block" id="roadmap">

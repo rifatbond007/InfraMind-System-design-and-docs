@@ -6,7 +6,7 @@ export default function Testbed() {
       id="testbed"
       eyebrow="Phase P1"
       title="Testbed"
-      tags={[['built', 'Built'], ['blocked', '1 blocker']]}
+      tags={[['built', 'Built'], ['changed', 'Stress and network faults not checked']]}
       summary="A local Kubernetes cluster with a demo shop, monitoring tools and a fault injector. One command starts it: make up."
     >
       <Flow
@@ -14,7 +14,7 @@ export default function Testbed() {
         w={132}
         colGap={44}
         nodes={[
-          { id: 'chaos', col: 0, row: 0, label: 'Chaos Mesh', sub: 'injects faults', status: 'changed' },
+          { id: 'chaos', col: 0, row: 0, label: 'Chaos Mesh', sub: 'injects faults', status: 'built' },
           { id: 'app', col: 1, row: 0, label: 'Online Boutique', sub: 'demo shop', status: 'built' },
           { id: 'prom', col: 2, row: 0, label: 'Prometheus', sub: 'metrics + alerts', status: 'external' },
           { id: 'loki', col: 2, row: 1, label: 'Loki', sub: 'logs', status: 'external' },
@@ -28,24 +28,27 @@ export default function Testbed() {
         { name: 'Cluster', plan: 'Kubernetes', status: 'built', built: 'kind, 2 nodes, fits a 7 GiB laptop.' },
         { name: 'Demo app', plan: 'Sock Shop', status: 'changed', built: 'Online Boutique (better tracing).' },
         { name: 'Monitoring', plan: 'Existing tools', status: 'built', built: 'Prometheus, Loki, Jaeger, Grafana.' },
-        { name: 'Fault injection', plan: 'Chaos Mesh', status: 'blocked', built: 'Pod faults work. CPU, memory, network faults don\'t.' },
+        { name: 'Fault injection', plan: 'Chaos Mesh', status: 'changed', built: 'Pod and container faults work. CPU, memory, network not checked yet.' },
       ]} />
 
       <h3 className="h3">Fault types</h3>
       <Table head={['Fault', 'Works?']} rows={[
         ['Kill a pod', <Pill status="built">Yes</Pill>],
-        ['Kill a container', <Pill status="changed">Not checked</Pill>],
-        ['CPU stress', <Pill status="blocked">No</Pill>],
-        ['Memory stress', <Pill status="blocked">No</Pill>],
-        ['Network delay', <Pill status="blocked">No</Pill>],
+        ['Make a pod fail for a while', <Pill status="built">Yes</Pill>],
+        ['Kill a container', <Pill status="built">Yes (since 16 Nov)</Pill>],
+        ['Bad configuration rollout', <Pill status="built">Yes</Pill>],
+        ['CPU stress', <Pill status="changed">Not checked yet</Pill>],
+        ['Memory stress', <Pill status="changed">Not checked yet</Pill>],
+        ['Network delay', <Pill status="changed">Not checked yet</Pill>],
       ]} />
 
-      <div className="callout blocked">
-        <b>Blocker:</b> Chaos Mesh is set for Docker, but the cluster uses containerd, so stress and network faults do nothing. The fix (D2-Chaos) waits for approval.
+      <div className="callout built">
+        <b>Fixed 16 Nov (D2-Chaos):</b> Chaos Mesh was set for Docker, but the cluster uses containerd, so container, stress and network faults were silently refused. It now uses containerd; killing a container works. Stress and network faults are each checked live before their scenarios are switched on.
       </div>
 
       <Details title="Health checks and links">
-        <p><b>Latest checks (10 Nov):</b> testbed 6/6, ingestion 5/5, detection 4/4 — all passing.</p>
+        <p><b>Latest checks:</b> testbed 6/6, ingestion 5/5 (10 Nov); detection 4/4 (16 Nov).</p>
+        <p>Recordings need steady traffic, so the shop's load generator must be on (it is off by default to save memory).</p>
         <Table head={['Port', 'Tool']} rows={[
           ['30090', 'Prometheus'], ['30093', 'Alertmanager'], ['30300', 'Grafana (dashboard: InfraMind / Signals)'],
           ['30686', 'Jaeger'], ['8080', 'InfraMind API'],

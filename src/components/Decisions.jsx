@@ -17,10 +17,12 @@ const rows = [
   ['D22', 'Track deploys and config changes (not built yet).', 'pending'],
   ['D24', 'Pre-commit checks (not built yet).', 'pending'],
   ['D25', 'Commits by real GitHub users only.', 'pending'],
-  ['D26', 'Only pod faults until Chaos Mesh is fixed.', 'pending'],
+  ['D26', 'Faults that cannot run stay blocked, never scored.', 'pending'],
   ['D27', '4 Helm parts instead of 7.', 'pending'],
-  ['D28', 'One module joins save, explain and alert.', 'pending'],
-  ['D2-Chaos', 'Switch Chaos Mesh to containerd.', 'proposed'],
+  ['D28', 'One module joins save, explain and alert; the summary follows the ranking.', 'pending'],
+  ['D2-Chaos', 'Switch Chaos Mesh to containerd (applied 16 Nov).', 'pending'],
+  ['D29', 'A replaced pod is an anomaly.', 'pending'],
+  ['D30', 'Blame the service a failing call was sent to.', 'proposed'],
 ]
 
 const pill = { approved: ['built', 'Locked'], pending: ['changed', 'Awaiting sign-off'], proposed: ['planned', 'Proposed'] }
