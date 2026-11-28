@@ -7,7 +7,7 @@ Documentation site for InfraMind. The implementation lives in the sibling repo `
 ## What's here
 
 - **`src/landing/`** — product landing page laid out after infisical.com (hero with fanned card stack, product blocks, security request-path animation, integrations, open source, quickstart, roadmap, FAQ, CTA; `Landing.jsx` sections, `parts.jsx` shared pieces incl. the linked-nodes logo, `landing.css` tokens with light/dark). White page, hairline rules, mono section labels, square corners, neon-yellow highlights, grainy gradient panels; every product window is labelled example data. Shares the `theme` localStorage key with the docs.
-- **`public/_redirects`** — Netlify: `/docs` → `/system-design/`
+- **Deploy** — GitHub Pages via `.github/workflows/deploy.yml` (on push to `main`: `npm ci`, `npm run build`, publish `dist/`). `public/CNAME` holds the custom domain `inframind.asf.run`; `public/docs/index.html` redirects `/docs/` → `/system-design/` (`public/_redirects` does the same on Netlify only)
 - **`src/`** (outside `landing/`) — React docs site:
   - `App.jsx` — layout: top bar, sticky left sidebar + one reading column, scroll-tracked active link
   - `components/Navbar.jsx` — `TopBar` (linked-nodes logo, Home, GitHub, Light/Dark icon toggle that sets `data-theme` on `<html>`, saved in localStorage; `index.html` applies the saved theme before first paint) and the default sidebar (section links with status squares, colour key; a scrolling strip under 900px)
