@@ -1,10 +1,8 @@
-// InfraMind product landing page. The system design docs live at /system-design/ (the "Docs" tab).
-// Every fact here comes from the infraMind repo; numbers from development smoke runs are labelled.
-import { useEffect, useState } from 'react'
-import {
-  DOCS, Brand, useTheme, ThemeIconButton, ThemeSegment, DotNumber, Command,
-  useReveal, useScrolled, useCycle, useReady, Words, Scramble,
-} from './parts.jsx'
+// InfraMind product landing page, laid out after infisical.com. The system design docs live at
+// /system-design/ (the "Docs" tab). Every fact here comes from the infraMind repo; every product
+// window shows example data and says so.
+import { useEffect, useRef, useState } from 'react'
+import { DOCS, Brand, Logo, useTheme, ThemeIconButton, Command, useReveal, useScrolled, useCycle } from './parts.jsx'
 
 const STATUS_DATE = '16 Nov 2026'
 const GITHUB = 'https://github.com/rifatbond007/inframind-core'
@@ -20,21 +18,207 @@ function rng(seed) {
   }
 }
 
-/* ───────────────────────── Nav ───────────────────────── */
-
-const NAV = [
-  ['Features', '#features'],
-  ['How it works', '#pipeline'],
-  ['Quickstart', '#quickstart'],
-  ['Roadmap', '#roadmap'],
-  ['FAQ', '#faq'],
-]
-
 function GitHubIcon() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z" /></svg>
 }
 
-function Nav({ theme, setTheme }) {
+/* ───────────────────────── Hero visuals ───────────────────────── */
+
+// Faint squares scattered on a 44px grid behind the hero; denser on the right, clear behind the copy.
+const PX_KINDS = ['dots', 'dots', 'dots', 'grid', 'grid', 'silver', 'lime', 'ink']
+function PixelField() {
+  const r = rng(5)
+  const cells = []
+  for (let row = 0; row < 20; row++) {
+    for (let col = 0; col < 30; col++) {
+      const right = col > 14
+      const behindCopy = col < 14 && row > 4 && row < 15
+      const p = behindCopy ? 0.015 : right ? 0.2 : 0.06
+      if (r() > p) continue
+      const kind = PX_KINDS[Math.floor(r() * PX_KINDS.length)]
+      cells.push(
+        <span key={`${row}-${col}`} className={'px ' + kind}
+          style={{ left: col * 44, top: row * 44, '--dur': `${4 + r() * 5}s`, '--delay': `${-r() * 8}s`, '--peak': (0.35 + r() * 0.5).toFixed(2) }} />,
+      )
+    }
+  }
+  return <div className="px-field" aria-hidden="true">{cells}</div>
+}
+
+// Example product cards, fanned like a deck. Each is example data, not a real run.
+// Each tab has its own rows. View fields: cols, grid, rows, and an optional foot (a graph walk).
+const CARDS = [
+  {
+    key: 'signals', label: 'Signals', dot: 'blue', toggle: ['Redaction', true],
+    cols: ['Signal', 'Service', 'State'], grid: '1fr 1.1fr 78px',
+    views: {
+      All: [['error rate', 'checkoutservice', ['anomaly', 'red']], ['p99 latency', 'frontend', ['normal', 'green']], ['error logs', 'cartservice', ['anomaly', 'red']], ['slow spans', 'checkoutservice', ['normal', 'green']], ['alert firing', 'checkoutservice', ['firing', 'amber']]],
+      Metrics: [['error rate', 'checkoutservice', ['anomaly', 'red']], ['p99 latency', 'frontend', ['normal', 'green']], ['pod restarts', 'redis-cart', ['normal', 'green']]],
+      Logs: [['error logs', 'cartservice', ['anomaly', 'red']], ['timeouts', 'checkoutservice', ['normal', 'green']], ['warnings', 'frontend', ['normal', 'green']]],
+      Traces: [['failed calls', 'checkout → cart', ['anomaly', 'red']], ['slow spans', 'checkoutservice', ['normal', 'green']], ['call graph', 'all services', ['live', 'green']]],
+    },
+  },
+  {
+    key: 'alerts', label: 'Alerts', dot: 'amber', toggle: ['One per incident', true],
+    cols: ['Channel', 'Incident', 'State'], grid: '1fr 1.2fr 70px',
+    views: {
+      All: [['Console', 'checkout path', ['sent', 'green']], ['Webhook', 'checkout path', ['sent', 'green']], ['Slack', '—', ['soon', 'grey']], ['Email', '—', ['soon', 'grey']]],
+      Sent: [['Console', 'checkout path', ['sent', 'green']], ['Webhook', 'checkout path', ['sent', 'green']]],
+      Acked: { cols: ['Action', 'Incident', 'State'], rows: [['POST /ack', 'checkout path', ['acked', 'green']], ['POST /resolve', 'frontend burst', ['resolved', 'green']]] },
+    },
+  },
+  {
+    key: 'incidents', label: 'Incidents', dot: 'red', toggle: ['Auto-group', true],
+    cols: ['Incident', 'Severity', 'Status'], grid: '1fr 88px 84px',
+    views: {
+      All: [['checkout path', ['critical', 'red'], ['open', 'amber']], ['frontend burst', '—', ['resolved', 'green']]],
+      Open: [['checkout path', ['critical', 'red'], ['open', 'amber']]],
+      Resolved: [['frontend burst', '—', ['resolved', 'green']]],
+    },
+  },
+  {
+    key: 'rca', label: 'Root cause', dot: 'lime', toggle: ['Graph walk', true],
+    cols: ['Service', 'Score', 'Evidence'], grid: '1fr 70px 76px',
+    views: {
+      Ranked: { rows: [['cartservice', '0.82', ['ev-3', 'lime']], ['redis-cart', '0.57', ['ev-5', 'grey']], ['checkoutservice', '0.31', ['ev-1', 'grey']]], foot: ['frontend', 'checkoutservice', 'cartservice'] },
+      Evidence: { cols: ['ID', 'Claim', 'Kept'], grid: '64px 1fr 76px', rows: [[['ev-3', 'lime'], 'cartservice errors rose first', ['cited', 'green']], [['ev-5', 'lime'], 'checkout calls to it failed', ['cited', 'green']], [['no id', 'red'], 'a recent deploy caused this', ['dropped', 'red']]] },
+    },
+  },
+]
+
+function Cell({ v }) {
+  if (Array.isArray(v)) return <span className={'peek-badge is-' + v[1]}>{v[0]}</span>
+  return <span className={v === '—' ? 'peek-faint' : ''}>{v}</span>
+}
+
+function PeekCard({ c, front }) {
+  const tabs = Object.keys(c.views)
+  const [tab, setTab] = useState(tabs[0])
+  const [on, setOn] = useState(c.toggle[1])
+  const t = front ? 0 : -1
+  const raw = c.views[tab]
+  const v = Array.isArray(raw) ? { rows: raw } : raw
+  const cols = v.cols || c.cols
+  const grid = v.grid || c.grid
+  return (
+    <div className={'peek-card' + (front ? ' is-front' : '')}>
+      <div className="peek-tabs">
+        <span className="card-label"><span className={'card-dot ' + c.dot} aria-hidden="true" />{c.label}</span>
+        <div className="peek-tablist" role="tablist" aria-label={`${c.label} views`}>
+          {tabs.map(x => (
+            <button key={x} type="button" role="tab" tabIndex={t} aria-selected={x === tab} className={'peek-tab' + (x === tab ? ' is-active' : '')} onClick={() => setTab(x)}>{x}</button>
+          ))}
+        </div>
+        <button type="button" role="switch" tabIndex={t} aria-checked={on} className={'peek-toggle' + (on ? ' is-on' : '')} onClick={() => setOn(o => !o)}>
+          <span className="sync-track" aria-hidden="true"><span className="sync-knob" /></span>{c.toggle[0]}
+        </button>
+      </div>
+      <div className="peek-rows" key={tab}>
+        <div className="peek-row peek-head" style={{ gridTemplateColumns: grid }}>{cols.map(h => <span key={h}>{h}</span>)}</div>
+        {v.rows.map((row, k) => (
+          <div className="peek-row" key={k} style={{ gridTemplateColumns: grid, '--ri': k }}>
+            {row.map((x, j) => <Cell key={j} v={x} />)}
+          </div>
+        ))}
+        {v.foot && (
+          <div className="peek-foot">
+            <span className="peek-foot-label">Walk</span>
+            {v.foot.map((x, k) => <span key={x} className={k === v.foot.length - 1 ? 'hit' : ''}>{x}</span>)}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Collage() {
+  const n = CARDS.length
+  const { ref, i, setI, setPause } = useCycle(n, 5000)
+  const front = (n - 1 + i) % n // starts on the last card (Root cause)
+  return (
+    <div className="collage" ref={ref} onMouseEnter={() => setPause(true)} onMouseLeave={() => setPause(false)}>
+      <div className="collage-stack">
+        {CARDS.map((c, k) => {
+          const slot = (front - k + n) % n
+          return (
+            <div key={c.key} className={`card-slot slot-${slot}` + (slot === 0 ? ' is-front' : '')}
+              role={slot === 0 ? undefined : 'button'} tabIndex={slot === 0 ? undefined : 0}
+              aria-label={slot === 0 ? undefined : `Show ${c.label}`}
+              onClick={() => slot !== 0 && setI((k + 1) % n)}
+              onKeyDown={e => { if (slot !== 0 && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setI((k + 1) % n) } }}>
+              <PeekCard c={c} front={slot === 0} />
+            </div>
+          )
+        })}
+      </div>
+      <p className="collage-note mono">Example data</p>
+    </div>
+  )
+}
+
+const Hl = ({ children, tone = '' }) => <span className={'hl-box ' + tone}><span>{children}</span></span>
+const TLink = ({ href, children, className = '' }) => <a href={href} className={'tlink ' + className}>{children}</a>
+
+const ICONS = {
+  pulse: <path d="M3 12h4l3-8 4 16 3-8h4" />,
+  merge: <><path d="M6 4v5a6 6 0 0 0 6 6h0a6 6 0 0 1 6 6" /><path d="M18 4v5a6 6 0 0 1-6 6" /></>,
+  gauge: <><path d="M4 18a8 8 0 1 1 16 0" /><path d="M12 18l4-6" /></>,
+  scale: <><path d="M12 4v16M5 20h14M6 8h12" /><path d="M6 8l-3 6h6zM18 8l-3 6h6z" /></>,
+  graph: <><rect x="3" y="3" width="6" height="6" /><rect x="15" y="15" width="6" height="6" /><rect x="15" y="3" width="6" height="6" /><path d="M9 6h6M18 9v6" /></>,
+  bars: <path d="M5 20V10M10 20V4M15 20v-7M20 20v-4" />,
+  check: <><rect x="4" y="4" width="16" height="16" /><path d="M8 12l3 3 5-6" /></>,
+  eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><path d="M4 4l16 16" /></>,
+  cpu: <><rect x="6" y="6" width="12" height="12" /><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /></>,
+  lock: <><rect x="5" y="11" width="14" height="10" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  list: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
+  api: <path d="M8 6l-6 6 6 6M16 6l6 6-6 6" />,
+  plug: <path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4" />,
+  box: <><path d="M3 7l9-4 9 4v10l-9 4-9-4z" /><path d="M3 7l9 4 9-4M12 11v10" /></>,
+  layers: <path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" />,
+  bolt: <path d="M13 2L4 14h7l-1 8 9-12h-7z" />,
+  code: <path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16" />,
+  map: <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15M15 6v15" />,
+}
+const Icon = ({ name, size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">{ICONS[name]}</svg>
+)
+
+/* ───────────────────────── Shared layout ───────────────────────── */
+
+// Infisical-style section label: a thin spacer row, then a mono label with a green tick, ruled top and bottom.
+function Label({ id, children, edge }) {
+  return (
+    <div className="label-bar" id={id}>
+      <div className="spacer-row">{edge && <span className={'edge-block ' + edge} aria-hidden="true" />}</div>
+      <div className="label-row"><div className="wrap-wide"><span className="label-tick" aria-hidden="true" />{children}</div></div>
+    </div>
+  )
+}
+
+// Headline framed like a selected text box: solid border, square handles, dashed guides running off-screen.
+function SelectBox({ children }) {
+  return (
+    <div className="sbox-wrap">
+      <div className="sbox">
+        {children}
+        <i className="vl" /><i className="vr" />
+        <i className="hd tl" /><i className="hd tr" /><i className="hd bl" /><i className="hd br" />
+      </div>
+    </div>
+  )
+}
+
+/* ───────────────────────── Nav ───────────────────────── */
+
+const NAV = [
+  ['Product', '#product'],
+  ['Security', '#security'],
+  ['Integrations', '#integrations'],
+  ['Quickstart', '#quickstart'],
+  ['FAQ', '#faq'],
+]
+
+function Nav() {
   const scrolled = useScrolled()
   const [open, setOpen] = useState(false)
   return (
@@ -43,14 +227,13 @@ function Nav({ theme, setTheme }) {
         <a href="#top" className="lnav-brand" aria-label="InfraMind home"><Brand /></a>
         <nav className="lnav-links" aria-label="Sections">
           {NAV.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{label}</a>)}
-          <a href={DOCS} className="docs-tab">Docs</a>
+          <a href={DOCS} className="menu-only">Docs</a>
         </nav>
         <div className="lnav-right">
-          <ThemeIconButton theme={theme} setTheme={setTheme} />
-          <a href={GITHUB} className="icon-btn" aria-label="InfraMind on GitHub"><GitHubIcon /></a>
+          <a href={GITHUB} className="gh-link" aria-label="InfraMind on GitHub"><GitHubIcon /><span>GitHub</span></a>
           <a href="#quickstart" className="btn btn-ink btn-sm">Get started</a>
           <button type="button" className="icon-btn menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 8h16M4 16h16'} /></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square"><path d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 8h16M4 16h16'} /></svg>
           </button>
         </div>
       </div>
@@ -60,493 +243,478 @@ function Nav({ theme, setTheme }) {
 
 /* ───────────────────────── Hero ───────────────────────── */
 
-// A metric drawn in dots: quiet noise, then one anomaly spike. The spike columns glow in the accent.
-function SignalField() {
-  const cols = 64, rows = 11, s = 15
-  const r = rng(7)
-  const heights = Array.from({ length: cols }, (_, c) => {
-    const noise = 1.5 + r() * 1.6 + Math.sin(c / 3.2) * 0.6
-    const spike = 8.6 * Math.exp(-((c - 41) ** 2) / 6)
-    return Math.min(rows, noise + spike)
-  })
-  const dots = []
-  for (let c = 0; c < cols; c++) {
-    for (let y = 0; y < rows; y++) {
-      const filled = rows - y <= heights[c]
-      const hot = filled && Math.abs(c - 41) <= 3 && rows - y > 3.4
-      dots.push(
-        <circle
-          key={`${c}-${y}`}
-          cx={c * s + s / 2} cy={y * s + s / 2} r={filled ? 2.6 : 1.6}
-          className={hot ? 'f-hot' : filled ? 'f-on' : 'f-off'}
-          style={hot ? { '--d': `${(c - 38) * 90 + y * 40}ms` } : undefined}
-        />,
-      )
-    }
-  }
+function Hero() {
   return (
-    <svg className="signal-field" viewBox={`0 0 ${cols * s} ${rows * s}`} aria-hidden="true" preserveAspectRatio="xMidYMax meet">
-      {dots}
-    </svg>
+    <section id="top" className="hero">
+      <PixelField />
+      <div className="hero-split wrap-wide">
+        <div className="hero-copy" data-reveal>
+          <h1 className="hero-h1">Root Cause Analysis<br />for <Hl>Kubernetes</Hl> and <Hl>SREs</Hl></h1>
+          <p className="hero-sub">InfraMind turns a flood of Kubernetes signals into one incident, and tells you which service caused it, with proof.</p>
+          <div className="ctas">
+            <a href="#quickstart" className="btn btn-ink">Get started</a>
+            <a href={DOCS} className="btn btn-soft">Read the docs</a>
+          </div>
+        </div>
+        <div className="hero-visual" data-reveal><Collage /></div>
+      </div>
+    </section>
   )
 }
 
-function Console() {
-  const cands = [
-    { svc: 'cartservice', score: 0.82, depth: 2, ev: 'ev-3' },
-    { svc: 'redis-cart', score: 0.57, depth: 3, ev: 'ev-5' },
-    { svc: 'checkoutservice', score: 0.31, depth: 1, ev: 'ev-1' },
-  ]
+/* ───────────────────────── Product intro + product blocks ───────────────────────── */
+
+function Intro() {
   return (
-    <div className="console" data-reveal>
-      <div className="console-bar">
-        <span className="tl r" /><span className="tl y" /><span className="tl g" />
-        <span className="console-title">inframind · api :8080 · /incidents</span>
-        <span className="console-badge">example data</span>
+    <>
+      <Label id="product" edge="lime left">Product</Label>
+      <section className="intro">
+        <SelectBox><h2 className="h2">From a flood of signals to <Hl>one answer,</Hl><br />with the proof behind it.</h2></SelectBox>
+        <div className="intro-foot" data-reveal>
+          <p className="intro-sub">Detection, grouping, root cause ranking and alerting in one open-source pipeline for Kubernetes.</p>
+          <a href="#rca" className="btn btn-ink">See how it ranks</a>
+        </div>
+      </section>
+    </>
+  )
+}
+
+function Win({ title, sub, action, children }) {
+  return (
+    <div className="win">
+      <div className="win-head">
+        <div><p className="win-title">{title}</p><p className="win-sub">{sub}</p></div>
+        {action && <span className="win-btn">{action}</span>}
       </div>
-      <div className="console-body">
-        <aside className="c-side">
-          <p className="c-eyebrow">Streams</p>
-          {['signals', 'incidents', 'graph-updates'].map((s, i) => (
-            <p key={s} className="c-stream"><span className="live" style={{ '--d': `${i * 400}ms` }} />stream:{s}</p>
-          ))}
-          <p className="c-eyebrow mt">Incidents</p>
-          <p className="c-inc on"><span className="sq warn" />checkout path <em>open</em></p>
-          <p className="c-inc"><span className="sq ok" />frontend burst <em>resolved</em></p>
-        </aside>
-        <div className="c-main">
-          <div className="c-head">
-            <h3>Incident · checkout path</h3>
-            <div className="c-chips">
-              <span className="chip warn">critical</span>
-              <span className="chip">open</span>
-              <span className="chip">3 services</span>
+      {children}
+    </div>
+  )
+}
+
+const Badge = ({ t, c }) => <span className={'peek-badge is-' + c}>{t}</span>
+
+function IncidentsWin() {
+  return (
+    <Win title="Incidents" sub="Example data · grouped from many signals" action="Acknowledge">
+      <div className="wt">
+        <div className="wr wh" style={{ '--g': '1.4fr 1fr .8fr .9fr' }}><span>Incident</span><span>Severity</span><span>Services</span><span>Status</span></div>
+        <div className="wr" style={{ '--g': '1.4fr 1fr .8fr .9fr' }}><span>checkout path</span><span><Badge t="critical" c="red" /></span><span className="dim">3</span><span><Badge t="open" c="amber" /></span></div>
+        <div className="wr" style={{ '--g': '1.4fr 1fr .8fr .9fr' }}><span>frontend burst</span><span className="dim">—</span><span className="dim">—</span><span><Badge t="resolved" c="green" /></span></div>
+      </div>
+      <div className="wfeed">
+        <p className="wfeed-label">Streams</p>
+        {['signals', 'incidents', 'graph-updates'].map(s => <p key={s} className="wfeed-row mono"><span className="sq ok" />stream:{s}</p>)}
+      </div>
+    </Win>
+  )
+}
+
+function RcaWin() {
+  const rows = [['cartservice', '0.82', 2, 'ev-3'], ['redis-cart', '0.57', 3, 'ev-5'], ['checkoutservice', '0.31', 1, 'ev-1']]
+  const g = { '--g': '28px 1.6fr .8fr .6fr .8fr' }
+  return (
+    <Win title="Likely root cause" sub="Example data · incident: checkout path">
+      <div className="wt">
+        <div className="wr wh" style={g}><span>#</span><span>Service</span><span>Score</span><span>Depth</span><span>Evidence</span></div>
+        {rows.map(([s, sc, d, ev], i) => (
+          <div className={'wr' + (i === 0 ? ' top' : '')} style={g} key={s}>
+            <span className="dim">{i + 1}</span><span>{s}</span><span className="mono">{sc}</span><span className="dim mono">{d}</span>
+            <span><span className={'ev mono' + (i === 0 ? ' on' : '')}>{ev}</span></span>
+          </div>
+        ))}
+      </div>
+      <div className="wwalk mono">
+        <span className="wfeed-label">Walk</span><span>frontend</span><i>→</i><span>checkoutservice</span><i>→</i><span className="hit">cartservice</span>
+      </div>
+      <div className="wweights mono">
+        {[['severity', 45], ['depth', 25], ['onset', 20], ['change', 10]].map(([k, v]) => <span key={k} style={{ '--w': `${v}%` }}><b>{v}</b>{k}</span>)}
+      </div>
+    </Win>
+  )
+}
+
+function AlertWin() {
+  return (
+    <Win title="Alert · checkout path" sub="Example data · critical · 3 services" action="Resolve">
+      <div className="wsum">
+        <p className="wfeed-label">Summary</p>
+        <p className="wsum-text">cartservice errors rose first <span className="cite">ev-3</span>, then checkout calls to it failed <span className="cite">ev-5</span>.</p>
+      </div>
+      <div className="wclaims">
+        <p className="wclaim"><span className="ok-mark">✓</span>cartservice errors rose first<span className="cite">ev-3</span></p>
+        <p className="wclaim"><span className="ok-mark">✓</span>Checkout calls to it failed<span className="cite">ev-5</span></p>
+        <p className="wclaim bad"><span className="no-mark">✕</span>A recent deploy caused this<span className="cite missing">no id</span></p>
+      </div>
+      <div className="wfeed row">
+        <p className="wfeed-label">Sent to</p>
+        <p className="wfeed-row"><span className="sq ok" />Console</p>
+        <p className="wfeed-row"><span className="sq ok" />Webhook</p>
+        <p className="wfeed-row dim"><span className="sq soon" />Slack · soon</p>
+      </div>
+    </Win>
+  )
+}
+
+const PRODUCTS = [
+  {
+    id: 'detect', title: 'Detection & Grouping', tone: 'lime',
+    body: 'Spot what looks abnormal across metrics, logs, traces and alerts, then merge related problems into one incident.',
+    cta: ['Explore detection', 'detection'],
+    features: [
+      ['pulse', 'Anomaly detection', 'Spot what looks abnormal in metrics, logs, traces and alerts.', 'See Detection', 'detection'],
+      ['merge', 'Incident grouping', 'Related problems merge into one incident and one alert.', 'See Grouping', 'correlation'],
+      ['gauge', 'Watches itself', 'Six health metrics and a ready-made Grafana dashboard.', 'See Architecture', 'architecture'],
+    ],
+    win: <IncidentsWin />,
+  },
+  {
+    id: 'rca', title: 'Root Cause Ranking', tone: 'yellow', flip: true,
+    body: 'A fixed, repeatable scoring formula walks the call graph and ranks the service most likely to have caused the incident.',
+    cta: ['Explore root cause', 'rca'],
+    features: [
+      ['scale', 'Same answer every time', 'A fixed scoring formula ranks the suspects. No randomness.', 'See the formula', 'rca'],
+      ['graph', 'Follow the calls', 'Failures spread from callee to caller, so it walks the call graph.', 'See the graph walk', 'rca'],
+      ['bars', 'Four weighted signals', 'Severity, call depth, onset and recent change, with fixed weights.', 'See the weights', 'rca'],
+    ],
+    win: <RcaWin />,
+  },
+  {
+    id: 'alerts', title: 'Explained Alerts', tone: 'peach',
+    body: 'Each alert names the likely cause, the services affected and the evidence behind it. The LLM only explains.',
+    cta: ['Explore alerting', 'alerting'],
+    features: [
+      ['check', 'Proof for every claim', 'The LLM only explains. Each claim must cite evidence.', 'See the explainer', 'alerting'],
+      ['eye', 'Redacted first', 'Secrets, tokens and emails are stripped before any LLM call.', 'See redaction', 'alerting'],
+      ['cpu', 'Any OpenAI-compatible LLM', 'Groq by default. No key or a failed call gives a plain template summary.', 'See LLM setup', 'alerting'],
+    ],
+    win: <AlertWin />,
+  },
+]
+
+function Product({ p }) {
+  return (
+    <section id={p.id} className={'prod tone-' + p.tone + (p.flip ? ' flip' : '')}>
+      <div className="wrap">
+        <div className="prod-head" data-reveal>
+          <div>
+            <h3 className="prod-title"><Hl tone={p.tone}>{p.title}</Hl></h3>
+            <p className="prod-body">{p.body}</p>
+          </div>
+          <a href={`${DOCS}#${p.cta[1]}`} className="btn btn-soft">{p.cta[0]}</a>
+        </div>
+        <div className="prod-box" data-reveal>
+          <div className="prod-feats">
+            {p.features.map(([ic, label, text, link, doc]) => (
+              <div className="feat" key={label}>
+                <p className="feat-label mono"><Icon name={ic} />{label}</p>
+                <p className="feat-text">{text}</p>
+                <TLink href={`${DOCS}#${doc}`} className={'tone-ink'}>{link}</TLink>
+              </div>
+            ))}
+          </div>
+          <div className={'prod-art grain art-' + p.tone}>{p.win}</div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ───────────────────────── Security (dark band) ───────────────────────── */
+
+// Square "pixels" stepping off the edge of the dark band.
+function PixelSteps({ at }) {
+  // [x, y, kind]: d = dark square, l = light square cut into the band
+  const cells = at === 'top'
+    ? [[0, 0, 'd'], [2, 0, 'd'], [0, 1, 'd'], [1, 1, 'd'], [3, 1, 'd'], [4, 1, 'd'], [5, 1, 'd'], [7, 2, 'l']]
+    : [[1, 0, 'l'], [0, 1, 'd'], [2, 1, 'd'], [3, 1, 'd'], [3, 2, 'd']]
+  return (
+    <div className={'psteps ' + at} aria-hidden="true">
+      {cells.map(([x, y, k], i) => <span key={i} className={k} style={{ '--x': x, '--y': y }} />)}
+    </div>
+  )
+}
+
+// The request path, looped like infisical.com's broker flow: an alert lands in a channel, InfraMind
+// reads through read-only access and redaction (every call logged), the data sources light up, and the
+// answer goes back to the channel. All messages are example data.
+const FLOW_SCENES = [
+  {
+    ch: 'checkout', time: '10:42 AM', alert: 'Error rate on checkoutservice is over its threshold.',
+    answer: <>Likely root cause: <b>cartservice</b>. Its errors rose first <span className="cite">ev-3</span>, then checkout calls to it failed <span className="cite">ev-5</span>.</>,
+    dests: [['bars', 'Prometheus'], ['graph', 'Jaeger'], ['cpu', 'Groq']],
+  },
+  {
+    ch: 'cart', time: '2:07 PM', alert: 'redis-cart pod restarted.',
+    answer: <>Likely root cause: <b>redis-cart</b>. The pod was killed <span className="cite">ev-2</span>, then cartservice errors followed <span className="cite">ev-4</span>.</>,
+    dests: [['box', 'Kubernetes'], ['list', 'Loki'], ['cpu', 'Groq']],
+  },
+  {
+    ch: 'payments', time: '4:53 PM', alert: '5xx responses rising on paymentservice.',
+    answer: <>No LLM key set, so this is the template summary: top suspect <b>paymentservice</b>, with its evidence attached.</>,
+    dests: [['bars', 'Prometheus'], ['list', 'Loki'], ['graph', 'Jaeger']],
+  },
+]
+const DEST_Y = [86, 146, 206]
+const STEPS_MS = [0, 500, 1900, 2900, 6600] // message, thinking + request, sources lit, answer, next scene
+
+function useFlowLoop() {
+  const ref = useRef(null)
+  const [shown, setShown] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [scene, setScene] = useState(0)
+  const [phase, setPhase] = useState(0)
+  const [run, setRun] = useState(0)
+  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') { setShown(true); return }
+    const io = new IntersectionObserver(([e]) => { setVisible(e.isIntersecting); if (e.isIntersecting) setShown(true) }, { threshold: 0.35 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  useEffect(() => {
+    if (reduced) { setPhase(3); return }
+    if (!visible) return
+    const timers = STEPS_MS.slice(1, 4).map((ms, k) => setTimeout(() => setPhase(k + 1), ms + (run === 0 ? 700 : 0)))
+    timers.push(setTimeout(() => { setPhase(0); setScene(v => (v + 1) % FLOW_SCENES.length); setRun(r => r + 1) }, STEPS_MS[4] + (run === 0 ? 700 : 0)))
+    return () => timers.forEach(clearTimeout)
+  }, [visible, run, reduced])
+  return { ref, shown: shown || reduced, scene, phase, run }
+}
+
+// A small square that runs along an SVG path once (SMIL motion, started on mount).
+function Packet({ path, delay = 0 }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const g = ref.current
+    if (!g) return
+    const t = setTimeout(() => g.querySelectorAll('animate, animateMotion').forEach(a => a.beginElement && a.beginElement()), delay)
+    return () => clearTimeout(t)
+  }, [delay])
+  return (
+    <g ref={ref}>
+      <rect className="fpacket" width="8" height="8" x="-4" y="-4" opacity="0">
+        <animateMotion dur="1.3s" begin="indefinite" fill="freeze" path={path} calcMode="spline" keyTimes="0;1" keySplines=".5 0 .3 1" />
+        <animate attributeName="opacity" dur="1.3s" begin="indefinite" fill="freeze" values="1;1;0" keyTimes="0;.9;1" />
+      </rect>
+    </g>
+  )
+}
+
+const pct = (v, of) => `${(v / of) * 100}%`
+
+function FlowPill({ x, y, w, icon, label, tone = '', i = 0 }) {
+  return (
+    <span className={'fpill ' + tone} style={{ left: pct(x, 1200), top: pct(y, 330), width: pct(w, 1200), '--i': i }}>
+      <Icon name={icon} />{label}
+    </span>
+  )
+}
+
+function FlowCheck({ x, label, below = true, delay }) {
+  return (
+    <g className="fcheck" style={{ '--pd': `${delay}ms` }}>
+      <rect x={x - 7} y={13} width="14" height="14" />
+      <path d={`M${x - 4} 20 l3 3 l5 -6`} />
+      <text x={below ? x : x + 14} y={below ? 52 : 24} textAnchor={below ? 'middle' : 'start'}>{label}</text>
+    </g>
+  )
+}
+
+function BrokerFlow() {
+  const { ref, shown, scene, phase, run } = useFlowLoop()
+  const s = FLOW_SCENES[scene]
+  return (
+    <div className={'bflow' + (shown ? ' on' : '') + ' p' + phase} ref={ref}>
+      <div className="bflow-stage">
+        <div className="fcard">
+          <div className="fcard-head"><span className="dim">#</span><span className="fcard-ch" key={s.ch}>{s.ch}</span><span className="fcard-tag mono">example</span></div>
+          <div className="fcard-body" key={run}>
+            <div className="fmsg">
+              <span className="fava am" aria-hidden="true"><Icon name="bolt" size={16} /></span>
+              <div>
+                <p className="fmeta"><b>Alertmanager</b><span className="dim">{s.time}</span></p>
+                <p className="ftext"><span className="fmention">@InfraMind</span> {s.alert}</p>
+              </div>
+            </div>
+            <div className={'fmsg reply' + (phase >= 1 ? ' in' : '')}>
+              <span className="fava im" aria-hidden="true"><Logo size={36} /></span>
+              <div>
+                <p className="fmeta"><b>InfraMind</b><span className="fapp">App</span><span className="dim">{s.time}</span></p>
+                <p className="ftext swap">
+                  <span className={'fthink' + (phase >= 3 ? ' out' : '')}>Thinking...</span>
+                  <span className={'fanswer' + (phase >= 3 ? ' in' : '')}>{s.answer}</span>
+                </p>
+              </div>
             </div>
           </div>
-          <p className="c-eyebrow">Likely root cause</p>
-          <ol className="c-cands">
-            {cands.map((c, i) => (
-              <li key={c.svc} className={i === 0 ? 'top' : ''}>
-                <span className="rank">{i + 1}</span>
-                <span className="svc">{c.svc}</span>
-                <span className="bar"><span style={{ '--w': `${c.score * 100}%`, '--d': `${300 + i * 150}ms` }} /></span>
-                <span className="score">{c.score.toFixed(2)}</span>
-                <span className="chip mono">{c.ev}</span>
-              </li>
-            ))}
-          </ol>
-          <div className="c-walk">
-            <span>frontend</span><i>→</i><span>checkoutservice</span><i>→</i><span className="hl">cartservice</span>
-          </div>
         </div>
-        <aside className="c-right">
-          <p className="c-eyebrow">Summary</p>
-          <div className="c-msg">
-            cartservice errors rose first <span className="cite">ev-3</span>, then checkout calls to it failed <span className="cite">ev-5</span>.
-          </div>
-          <ul className="c-done">
-            <li><span className="sq ok" />Saved with evidence</li>
-            <li><span className="sq ok" />Explained by the LLM</li>
-            <li><span className="sq ok" />1 alert sent</li>
-          </ul>
-        </aside>
+
+        <svg className="flines" viewBox="0 0 1200 330" aria-hidden="true">
+          <path className="fl draw" style={{ '--i': 0 }} d="M380 20 H930" />
+          <path className="fl dash draw" style={{ '--i': 2 }} d="M725 36 V122" />
+          <path className="fl draw" style={{ '--i': 3 }} d={`M930 20 V${DEST_Y[2]} M930 ${DEST_Y[0]} H1045 M930 ${DEST_Y[1]} H1045 M930 ${DEST_Y[2]} H1045`} />
+          <path className="fl draw" style={{ '--i': 4 }} d={`M930 ${DEST_Y[2]} V300 H190 V244`} />
+          <path className={'fl ret' + (phase >= 3 ? ' go' : '')} key={`r${run}`} d={`M930 ${DEST_Y[2]} V300 H190 V244`} />
+          <path className="farrow" d="M184 252 L190 243 L196 252" />
+          {phase >= 1 && phase < 3 && DEST_Y.map((y, k) => (
+            <Packet key={`${run}-${k}`} path={`M380 20 H930 V${y} H1045`} delay={k * 160} />
+          ))}
+          {phase >= 1 && (
+            <g key={`c${run}`}>
+              <FlowCheck x={625} label="read-only" delay={560} />
+              <FlowCheck x={830} label="secrets stripped" delay={880} />
+              <FlowCheck x={930} label="access granted" below={false} delay={1200} />
+            </g>
+          )}
+          {phase < 1 && (
+            <g className="fchecks-idle">
+              <FlowCheck x={625} label="read-only" delay={0} />
+              <FlowCheck x={830} label="secrets stripped" delay={0} />
+              <FlowCheck x={930} label="access granted" below={false} delay={0} />
+            </g>
+          )}
+        </svg>
+
+        <FlowPill x={440} y={4} w={150} icon="box" label="InfraMind" i={1} />
+        <FlowPill x={660} y={4} w={130} icon="eye" label="Redaction" i={2} />
+        <FlowPill x={660} y={122} w={130} icon="list" label="Audit log" tone={'yellow' + (phase >= 1 && phase < 3 ? ' pulse' : '')} i={3} />
+        {s.dests.map(([ic, label], k) => (
+          <FlowPill key={k} x={1045} y={DEST_Y[k] - 16} w={150} icon={ic} label={<span className="fdest-label" key={label}>{label}</span>}
+            tone={'dest' + (phase >= 2 ? ' lit' : '')} i={4 + k} />
+        ))}
       </div>
     </div>
   )
 }
 
-function Hero() {
-  const ready = useReady()
+function Security() {
   return (
-    <section className={'hero-panel' + (ready ? ' ready' : '')} id="top">
-      <a href={`${DOCS}#evaluation`} className="announce fx" style={{ '--fx': '0ms' }}>
-        <span className="new">NEW</span> Now tested on real chaos faults <span aria-hidden="true">→</span>
-      </a>
-      <h1 className="display"><Words lines={['One alert.', 'The real root cause.']} base={120} /></h1>
-      <p className="hero-sub fx" style={{ '--fx': '650ms' }}>InfraMind turns a flood of Kubernetes signals into one incident, and tells you which service caused it, with proof.</p>
-      <div className="hero-ctas fx" style={{ '--fx': '800ms' }}>
-        <a href="#quickstart" className="btn btn-ink btn-lg">Get started</a>
-        <Command text="git clone https://github.com/rifatbond007/inframind-core" />
+    <section id="security" className="dark">
+      <PixelSteps at="top" />
+      <div className="wrap-wide">
+        <div className="dark-head" data-reveal>
+          <h2 className="h2">Looks at everything. Touches nothing.<br /><span className="dim">Read-only access to your cluster, nothing more.</span></h2>
+          <a href={`${DOCS}#architecture`} className="btn btn-white">Read the design</a>
+        </div>
+        <BrokerFlow />
+        <div className="dark-feats" data-reveal>
+          {[
+            ['lock', 'Read-only access', 'Only get, list and watch. It never changes your cluster.'],
+            ['eye', 'Redacted first', 'Secrets, tokens and emails are stripped before any LLM call.'],
+            ['list', 'Full audit log', 'Every LLM call, alert, ack and resolve is recorded.'],
+          ].map(([ic, t, d]) => (
+            <div key={t}>
+              <h3><Icon name={ic} size={16} />{t}</h3>
+              <p>{d}</p>
+            </div>
+          ))}
+        </div>
       </div>
-      <p className="hero-caption fx" style={{ '--fx': '950ms' }}>Open source · MIT licensed · Kubernetes-native</p>
-      <SignalField />
-      <Console />
+      <PixelSteps at="bottom" />
     </section>
   )
 }
 
-/* ───────────────────────── Integrations marquee ───────────────────────── */
+/* ───────────────────────── Integrations ───────────────────────── */
 
-const TOOLS = ['Kubernetes', 'Prometheus', 'Alertmanager', 'Loki', 'Jaeger', 'Grafana', 'Helm', 'Redis', 'PostgreSQL', 'Groq', 'Ollama']
+const TOOLS = {
+  k8s: ['Kubernetes', 'Ku'], prom: ['Prometheus', 'Pr'], am: ['Alertmanager', 'Am'], loki: ['Loki', 'Lo'],
+  jaeger: ['Jaeger', 'Ja'], graf: ['Grafana', 'Gr'], helm: ['Helm', 'He'], redis: ['Redis', 'Re'],
+  pg: ['PostgreSQL', 'Pg'], groq: ['Groq', 'Gq'], ollama: ['Ollama', 'Ol'], oai: ['OpenAI-compatible', 'AI'],
+}
+// 6 × 5 board: tools in the middle, faint placeholder squares around them.
+const BOARD = [
+  '.', 'dots', 'dots', '.', '.', '.',
+  '.', 'silver', 'prom', 'k8s', 'dots', 'dots',
+  'silver', 'loki', 'jaeger', 'am', 'graf', 'dots',
+  'dots', 'helm', 'redis', 'pg', 'groq', 'dots',
+  'dots', 'dots', 'ollama', 'oai', 'silver', 'silver',
+]
 
 function Integrations() {
-  const row = [...TOOLS, ...TOOLS]
   return (
-    <section className="integrations" data-reveal>
-      <p className="eyebrow">Works with the stack you already run</p>
-      <div className="marquee">
-        <div className="marquee-track">
-          {row.map((t, i) => <span key={i} className="tool" aria-hidden={i >= TOOLS.length}><i />{t}</span>)}
+    <>
+      <Label id="integrations">Integrations</Label>
+      <section className="integ">
+        <div className="integ-frame grain grain-grey">
+          <div className="integ-box" data-reveal>
+            <div className="integ-grid">
+              {BOARD.map((k, i) => TOOLS[k]
+                ? <div key={i} className={'tool t-' + k} title={TOOLS[k][0]}><span className="tool-mono mono">{TOOLS[k][1]}</span><span className="tool-name">{TOOLS[k][0]}</span></div>
+                : <div key={i} className={'tool-ph ' + (k === '.' ? 'none' : k)} aria-hidden="true" />)}
+            </div>
+            <div className="integ-copy">
+              <p className="eyebrow"><Icon name="plug" />Integrations</p>
+              <h2 className="h2">Works with<br /><Hl>your stack.</Hl></h2>
+              <p className="integ-sub">Reads the metrics, logs, traces and alerts you already collect, and writes summaries with any OpenAI-compatible LLM.</p>
+              <TLink href={`${DOCS}#ingestion`} className="green">How data comes in</TLink>
+            </div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   )
 }
 
-/* ───────────────────────── Stats ───────────────────────── */
+/* ───────────────────────── Open source (numbers) ───────────────────────── */
 
-function Stats() {
+// Dot field shaped like a valley: many signals on both sides, narrowing to one point.
+function DotWave() {
+  const cols = 113, rows = 28, s = 10
+  const r = rng(9)
+  const dots = []
+  for (let c = 0; c < cols; c++) {
+    const x = c / (cols - 1)
+    const h = 9 + 13 * Math.pow(Math.abs(x - 0.52) * 2, 1.3) + Math.sin(c / 5) * 0.8
+    for (let y = 0; y < rows; y++) {
+      const fromBottom = rows - y
+      if (fromBottom > h + 2.5) continue
+      const top = fromBottom > h - 1
+      const density = Math.min(1, 0.35 + (h - fromBottom) / 9)
+      if (!top && r() > density) continue
+      if (top && r() > 0.45) continue
+      dots.push(<rect key={`${c}-${y}`} x={c * s} y={y * s} width={top ? 5 : 4} height={top ? 5 : 4} className={top ? 'dw-hot' : fromBottom < 6 ? 'dw-deep' : 'dw'} />)
+    }
+  }
+  return <svg className="dotwave" viewBox={`0 0 ${cols * s} ${rows * s}`} preserveAspectRatio="none" aria-hidden="true">{dots}</svg>
+}
+
+function Numbers() {
   const cells = [
-    ['Signal sources', 4, 'Metrics, logs, traces, alerts'],
-    ['Alert per incident', 1, 'Not a flood'],
-    ['Pods to run', 4, 'One Helm chart'],
+    ['layers', 'Four signal sources', 'Metrics, logs, traces and alerts.'],
+    ['bolt', 'One alert per incident', 'Related problems become one alert, not a flood.'],
+    ['box', 'Four pods to run', 'One Helm chart.'],
+    ['code', 'Free and open source', 'MIT licensed. Read every line.'],
   ]
   return (
-    <section className="stats" data-reveal>
-      {cells.map(([k, v, d]) => (
-        <div className="stat-cell" key={k}>
-          <p className="eyebrow"><Scramble text={k} /></p>
-          <DotNumber value={v} />
-          <p className="stat-d">{d}</p>
-        </div>
-      ))}
-      <div className="stat-cell cta">
-        <p className="stat-lede">Free and open source. Read every line.</p>
-        <a href={GITHUB} className="btn btn-outline">
-          <span className="btn-ico"><GitHubIcon /></span>
-          View on GitHub
-        </a>
-      </div>
-    </section>
-  )
-}
-
-/* ───────────────────────── Pipeline (layered) ───────────────────────── */
-
-const STEPS = [
-  ['Collect', 'metrics, logs, traces and alerts'],
-  ['Detect', 'spot what looks abnormal'],
-  ['Group', 'merge it into one incident'],
-  ['Rank', 'find the service that caused it'],
-  ['Alert', 'explain it and send one alert'],
-]
-
-const CX = 340, PW = 172, PH = 48, ROW = 100, TOP = 50
-
-function iso(cy, u, v, n = 8) {
-  return [CX + ((u - v) * PW) / n, cy + ((u + v) * PH) / n]
-}
-
-function Plane({ cy, active, fill }) {
-  const d = `M${CX},${cy - PH} L${CX + PW},${cy} L${CX},${cy + PH} L${CX - PW},${cy} Z`
-  return <path d={d} className={'plane' + (active ? ' active' : '') + (fill ? ' fill' : '')} />
-}
-
-function useNarrow(max = 900) {
-  const q = `(max-width: ${max}px)`
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
-  useEffect(() => {
-    const m = window.matchMedia(q)
-    const on = () => setNarrow(m.matches)
-    m.addEventListener('change', on)
-    return () => m.removeEventListener('change', on)
-  }, [q])
-  return narrow
-}
-
-function Layers({ active }) {
-  const narrow = useNarrow()
-  const r = rng(11)
-  const kinds = ['k-metric', 'k-log', 'k-trace', 'k-alert']
-  const cloud = Array.from({ length: 70 }, (_, i) => {
-    const a = r() * Math.PI * 2, rad = Math.sqrt(r())
-    return { x: CX + Math.cos(a) * rad * 165, y: TOP + Math.sin(a) * rad * 34, s: 1.6 + r() * 3.2, k: kinds[i % 4], d: r() * 3 }
-  })
-  const grid = []
-  for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) grid.push([u, v])
-  const anomalies = new Set(['1,-2', '2,-1', '1,-1', '-2,2', '2,-2'])
-  const diamond = (x, y, s) => `M${x},${y - s} L${x + s},${y} L${x},${y + s} L${x - s},${y} Z`
-
-  // Rank layer: a small service graph laid on the plane.
-  const nodes = { fe: [-3, 2], co: [-1, 0], pc: [-2, -2], rc: [0, -3], ca: [1, 1], rd: [3, 2] }
-  const edges = [['fe', 'co'], ['fe', 'pc'], ['pc', 'rc'], ['co', 'ca'], ['ca', 'rd'], ['co', 'pc']]
-  const hot = new Set(['fe-co', 'co-ca'])
-
-  const y = i => TOP + i * ROW
-  return (
-    <svg className="layers" viewBox={narrow ? `160 0 364 ${TOP * 2 + ROW * 4 + 20}` : `0 0 600 ${TOP * 2 + ROW * 4 + 20}`} role="img" aria-label="Five pipeline stages drawn as stacked layers: signals, anomalies, incident, service graph, alert">
-      <line x1={CX - PW} y1={y(0)} x2={CX - PW} y2={y(4)} className="guide" />
-      <line x1={CX + PW} y1={y(0)} x2={CX + PW} y2={y(4)} className="guide" />
-      {STEPS.map((_, i) => (
-        <g key={i} className={'conn' + (active === i ? ' active' : '')}>
-          <line x1="0" y1={y(i)} x2={CX - PW - 8} y2={y(i)} />
-          <circle cx={CX - PW - 8} cy={y(i)} r="3" />
-        </g>
-      ))}
-
-      {/* 01 signals */}
-      <g className={'cloud' + (active === 0 ? ' active' : '')}>
-        {cloud.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.s} className={p.k} style={{ '--d': `${p.d}s` }} />)}
-      </g>
-
-      {/* 02 anomalies */}
-      <Plane cy={y(1)} active={active === 1} />
-      {grid.map(([u, v]) => {
-        const [x, yy] = iso(y(1), u, v)
-        const on = anomalies.has(`${u},${v}`)
-        return <path key={`a${u}${v}`} d={diamond(x, yy, on ? 5 : 3.4)} className={'cell' + (on ? ' on' : '')} />
-      })}
-
-      {/* 03 incident */}
-      <Plane cy={y(2)} active={active === 2} />
-      {grid.map(([u, v]) => {
-        const [x, yy] = iso(y(2), u, v)
-        const on = anomalies.has(`${u},${v}`) && u > 0
-        return <circle key={`c${u}${v}`} cx={x} cy={yy} r={on ? 3.6 : 1.8} className={'pt' + (on ? ' on' : '')} />
-      })}
-      {(() => { const [x, yy] = iso(y(2), 1.5, -1.5); return (
-        <g className="group-ring">
-          <ellipse cx={x} cy={yy} rx="40" ry="17" />
-          <text x={x + 46} y={yy - 12}>1 incident</text>
-        </g>
-      ) })()}
-
-      {/* 04 graph */}
-      <Plane cy={y(3)} active={active === 3} />
-      {edges.map(([a, b]) => {
-        const [x1, y1] = iso(y(3), ...nodes[a]); const [x2, y2] = iso(y(3), ...nodes[b])
-        return <line key={a + b} x1={x1} y1={y1} x2={x2} y2={y2} className={'g-edge' + (hot.has(`${a}-${b}`) ? ' hot' : '')} />
-      })}
-      {Object.entries(nodes).map(([k, p]) => {
-        const [x, yy] = iso(y(3), ...p)
-        return <path key={k} d={diamond(x, yy, k === 'ca' ? 7 : 4.5)} className={'g-node' + (k === 'ca' ? ' root' : '')} />
-      })}
-
-      {/* 05 alert */}
-      <Plane cy={y(4)} active={active === 4} fill />
-      <g className="alert-mark">
-        <rect x={CX - 38} y={y(4) - 11} width="76" height="22" rx="11" />
-        <text x={CX} y={y(4) + 4} textAnchor="middle">1 alert</text>
-      </g>
-    </svg>
-  )
-}
-
-function Pipeline() {
-  const { ref, i, setI, setPause } = useCycle(STEPS.length)
-  return (
-    <section className="block" id="pipeline">
-      <div className="center-head" data-reveal>
-        <p className="eyebrow accent"><Scramble text="01 — How it works" /></p>
-        <h2 className="h2"><Words lines={['From noise', 'to one answer.']} /></h2>
-      </div>
-      <div className="layer-card" ref={ref} data-reveal onMouseLeave={() => setPause(false)}>
-        <ol className="steps">
-          {STEPS.map(([t, d], k) => (
-            <li key={t} className={k === i ? 'active' : ''}>
-              <button type="button" onMouseEnter={() => { setI(k); setPause(true) }} onFocus={() => { setI(k); setPause(true) }} onClick={() => setI(k)}>
-                <span className="n">0{k + 1}</span>
-                <span className="t">{t}</span>
-                <span className="d">{d}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <Layers active={i} />
-      </div>
-    </section>
-  )
-}
-
-/* ───────────────────────── Method (2×2) ───────────────────────── */
-
-function WeightBars() {
-  const w = [['severity', 45, 'a'], ['depth', 25, 'b'], ['onset', 20, 'c'], ['change', 10, 'd']]
-  return (
-    <div className="viz viz-weights">
-      <div className="wbar">
-        {w.map(([k, v, c]) => <span key={k} className={'seg ' + c} style={{ '--w': `${v}%` }}><b>{v}</b>{k}</span>)}
-      </div>
-    </div>
-  )
-}
-
-function MiniGraph() {
-  const N = { frontend: [52, 34], checkout: [180, 34], cart: [308, 34], recommendation: [52, 114], productcatalog: [180, 114], 'redis-cart': [308, 114] }
-  const E = [['frontend', 'checkout'], ['frontend', 'productcatalog'], ['recommendation', 'productcatalog'], ['checkout', 'cart'], ['cart', 'redis-cart']]
-  const hot = ['frontend-checkout', 'checkout-cart']
-  return (
-    <div className="viz">
-      <svg viewBox="0 0 360 148" className="minigraph" role="img" aria-label="Walk from frontend toward its callees reaches cartservice">
-        <defs><marker id="mg-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" /></marker></defs>
-        {E.map(([a, b]) => {
-          const [x1, y1] = N[a], [x2, y2] = N[b]
-          const on = hot.includes(`${a}-${b}`)
-          const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy)
-          // stop each line at the pill's edge so the arrowhead stays visible
-          const edge = Math.min(dx ? 50 / Math.abs(dx / len) : Infinity, dy ? 15 / Math.abs(dy / len) : Infinity) + 4, k = edge / len
-          return <line key={a + b} x1={x1 + dx * k} y1={y1 + dy * k} x2={x2 - dx * k} y2={y2 - dy * k} className={on ? 'hot' : ''} markerEnd="url(#mg-arr)" />
-        })}
-        {Object.entries(N).map(([k, [x, y]]) => (
-          <g key={k} className={k === 'cart' ? 'root' : k === 'frontend' ? 'start' : ''}>
-            <rect x={x - 50} y={y - 15} width="100" height="30" rx="15" />
-            <text x={x} y={y + 4} textAnchor="middle">{k}</text>
-          </g>
-        ))}
-      </svg>
-    </div>
-  )
-}
-
-function Claims() {
-  return (
-    <div className="viz viz-claims">
-      <div className="claim"><span className="ok-mark">✓</span>cartservice errors rose first <span className="cite">ev-3</span></div>
-      <div className="claim"><span className="ok-mark">✓</span>Checkout calls to it failed <span className="cite">ev-5</span></div>
-      <div className="claim bad"><span className="no-mark">✕</span>A recent deploy caused this <span className="cite missing">no id</span></div>
-    </div>
-  )
-}
-
-function Dedup() {
-  const ticks = Array.from({ length: 14 }, (_, i) => i)
-  return (
-    <div className="viz viz-dedup">
-      <div className="tick-row">
-        <span className="row-label">raw</span>
-        {ticks.map(i => <span key={i} className="tick" style={{ '--d': `${i * 70}ms` }} />)}
-      </div>
-      <div className="funnel" aria-hidden="true" />
-      <div className="tick-row">
-        <span className="row-label">sent</span>
-        <span className="one-alert">1 alert</span>
-      </div>
-    </div>
-  )
-}
-
-function Method() {
-  const cards = [
-    ['Same answer every time', 'A fixed scoring formula ranks the suspects. No randomness.', <WeightBars />],
-    ['Follow the calls', 'Failures spread from callee to caller, so it walks the call graph.', <MiniGraph />],
-    ['Proof for every claim', 'The LLM only explains. Each claim must cite evidence.', <Claims />],
-    ['One alert, not a flood', 'Related problems merge into one incident and one alert.', <Dedup />],
-  ]
-  return (
-    <section className="block" id="features">
-      <div className="left-head" data-reveal>
-        <p className="eyebrow accent"><Scramble text="02 — Features" /></p>
-        <h2 className="h2"><Words lines={['Built for the', '3 a.m. page.']} /></h2>
-      </div>
-      <div className="grid-2">
-        {cards.map(([t, d, viz]) => (
-          <article className="fcard" key={t} data-reveal>
-            {viz}
-            <h3>{t}</h3>
-            <p>{d}</p>
-          </article>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-
-/* ───────────────────────── Trust ───────────────────────── */
-
-const TRUST = [
-  ['lock', 'Read-only access', 'Only get, list and watch. It never changes your cluster.'],
-  ['eye', 'Redacted first', 'Secrets, tokens and emails are stripped before any LLM call.'],
-  ['cpu', 'Any OpenAI-compatible LLM', 'Groq by default. No key or a failed call gives a plain template summary.'],
-  ['list', 'Full audit log', 'Every LLM call, alert, ack and resolve is recorded.'],
-  ['pulse', 'Watches itself', 'Six health metrics and a ready-made Grafana dashboard.'],
-  ['api', 'Simple API', 'List, acknowledge and resolve incidents over HTTP.'],
-]
-
-const TRUST_ICONS = {
-  lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
-  eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><path d="M4 4l16 16" /></>,
-  cpu: <><rect x="6" y="6" width="12" height="12" rx="2" /><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /></>,
-  list: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
-  pulse: <path d="M3 12h4l3-8 4 16 3-8h4" />,
-  api: <path d="M8 6l-6 6 6 6M16 6l6 6-6 6" />,
-}
-
-function Trust() {
-  return (
-    <section className="block" id="trust">
-      <div className="center-head" data-reveal>
-        <p className="eyebrow accent"><Scramble text="03 — Safe by default" /></p>
-        <h2 className="h2"><Words lines={['Looks at everything.', 'Touches nothing.']} /></h2>
-      </div>
-      <div className="trust-grid" data-reveal>
-        {TRUST.map(([ic, t, d], i) => (
-          <div className="trust-cell fx" key={t} style={{ '--fx': `${i * 70}ms` }}>
-            <span className="trust-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{TRUST_ICONS[ic]}</svg></span>
-            <h3>{t}</h3>
-            <p>{d}</p>
+    <>
+      <Label id="numbers" edge="lime right">Open source</Label>
+      <section className="nums">
+        <div className="wrap">
+          <div className="split-head" data-reveal>
+            <div>
+              <p className="eyebrow"><Icon name="map" />Preview · MIT licensed</p>
+              <h2 className="h2">Many signals in.<br />Only <Hl>one alert</Hl> out.</h2>
+            </div>
+            <a href={GITHUB} className="btn btn-ink">View on GitHub</a>
           </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-/* ───────────────────────── Alerts + API ───────────────────────── */
-
-function J({ k, v, last, ind = 1 }) {
-  const val = typeof v === 'string' ? <span className="j-s">"{v}"</span> : typeof v === 'number' ? <span className="j-n">{v}</span> : v
-  return <div style={{ paddingLeft: `${ind * 1.1}em` }}><span className="j-k">"{k}"</span>: {val}{last ? '' : ','}</div>
-}
-
-function Alerts() {
-  return (
-    <section className="block" id="alerts">
-      <div className="alerts-grid">
-        <div className="alerts-copy" data-reveal>
-          <p className="eyebrow accent"><Scramble text="04 — Alerts & API" /></p>
-          <h2 className="h2"><Words lines={['Alerts your team', 'can act on.']} /></h2>
-          <p className="lead-left fx" style={{ '--fx': '300ms' }}>Each alert names the likely cause, the services affected and the evidence behind it.</p>
-          <ul className="channels fx" style={{ '--fx': '420ms' }}>
-            <li><span className="sq ok" />Console<em>today</em></li>
-            <li><span className="sq ok" />Webhook<em>today</em></li>
-            <li><span className="sq soon" />Slack<em>soon</em></li>
-            <li><span className="sq soon" />Email<em>soon</em></li>
-          </ul>
-          <div className="endpoints fx" style={{ '--fx': '540ms' }}>
-            <code><b>GET</b> /incidents</code>
-            <code><b>GET</b> /incidents/{'{id}'}</code>
-            <code><b>POST</b> /incidents/{'{id}'}/ack</code>
-            <code><b>POST</b> /incidents/{'{id}'}/resolve</code>
+          <div data-reveal><DotWave /></div>
+          <div className="cells4" data-reveal>
+            {cells.map(([ic, t, d]) => (
+              <div className="cell" key={t}>
+                <h3><Icon name={ic} size={16} /><span>{t}</span></h3>
+                <p>{d}</p>
+              </div>
+            ))}
           </div>
         </div>
-        <div className="code-card" data-reveal>
-          <div className="console-bar">
-            <span className="tl r" /><span className="tl y" /><span className="tl g" />
-            <span className="console-title">alert.json</span>
-            <span className="console-badge">example</span>
-          </div>
-          <pre className="json">
-            <div>{'{'}</div>
-            <J k="severity" v="critical" />
-            <J k="title" v="checkout path errors" />
-            <J k="services" v={<span className="j-s">["frontend", "checkoutservice", "cartservice"]</span>} />
-            <div style={{ paddingLeft: '1.1em' }}><span className="j-k">"top_candidate"</span>: {'{'}</div>
-            <J k="service" v="cartservice" ind={2} />
-            <J k="score" v={0.82} ind={2} />
-            <J k="evidence_ids" v={<span className="j-s">["ev-3", "ev-5"]</span>} ind={2} last />
-            <div style={{ paddingLeft: '1.1em' }}>{'},'}</div>
-            <J k="blast_radius" v={<span className="j-s">["redis-cart"]</span>} />
-            <J k="summary_text" v="cartservice errors rose first…" last />
-            <div>{'}'}</div>
-          </pre>
-        </div>
-      </div>
-    </section>
+      </section>
+    </>
   )
 }
 
-/* ───────────────────────── Quickstart ───────────────────────── */
+/* ───────────────────────── Quickstart (story cards) ───────────────────────── */
 
 function Quickstart() {
   const steps = [
@@ -555,25 +723,28 @@ function Quickstart() {
     ['See incidents', 'curl localhost:8080/incidents', 'Turn on the shop\'s traffic first (off by default to save memory). Or open Grafana on port 30300.'],
   ]
   return (
-    <section className="block" id="quickstart">
-      <div className="left-head row" data-reveal>
-        <div>
-          <p className="eyebrow accent"><Scramble text="05 — Quickstart" /></p>
-          <h2 className="h2"><Words lines={['Running in', 'three commands.']} /></h2>
-        </div>
-        <a href={`${DOCS}#packaging`} className="link-arrow">Full setup guide →</a>
-      </div>
-      <div className="qs-grid">
-        {steps.map(([t, cmd, d], i) => (
-          <div className="qs-card" key={cmd} data-reveal>
-            <span className="qs-n">0{i + 1}</span>
-            <h3>{t}</h3>
-            <p>{d}</p>
-            <Command text={cmd} />
+    <>
+      <Label id="quickstart">Quickstart</Label>
+      <section className="qs">
+        <div className="wrap">
+          <div className="split-head" data-reveal>
+            <h2 className="h2">Running in <Hl>three</Hl> commands.</h2>
+            <a href={`${DOCS}#packaging`} className="btn btn-ink">Full setup guide</a>
           </div>
-        ))}
-      </div>
-    </section>
+          <div className="stories" data-reveal>
+            {steps.map(([t, cmd, d], i) => (
+              <article className={'story grain s' + i} key={cmd}>
+                <p className="story-q">{d}</p>
+                <div className="story-foot">
+                  <p className="story-who">Step 0{i + 1}<span>{t}</span></p>
+                  <Command text={cmd} />
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
   )
 }
 
@@ -586,24 +757,29 @@ function Roadmap() {
     ['Next', 'planned', ['Slack and email alerts', 'Kubernetes change tracking']],
   ]
   return (
-    <section className="block" id="roadmap">
-      <div className="center-head" data-reveal>
-        <p className="eyebrow accent"><Scramble text="06 — Roadmap" /></p>
-        <h2 className="h2"><Words lines={['Shipping in the open.']} /></h2>
-      </div>
-      <div className="road-grid">
-        {cols.map(([h, s, items]) => (
-          <div className={'road-col ' + s} key={h} data-reveal>
-            <div className="road-head"><span className={'road-dot ' + s} />{h}<em>{items.length}</em></div>
-            <ul>{items.map(it => <li key={it}>{it}</li>)}</ul>
+    <>
+      <Label id="roadmap">Roadmap</Label>
+      <section className="road">
+        <div className="wrap">
+          <div className="split-head" data-reveal>
+            <h2 className="h2">Shipping <Hl>in the open.</Hl></h2>
+            <a href={`${DOCS}#evaluation`} className="btn btn-ink">See the evaluation</a>
           </div>
-        ))}
-      </div>
-    </section>
+          <div className="cells3" data-reveal>
+            {cols.map(([h, s, items]) => (
+              <div className="cell" key={h}>
+                <h3><span className={'sq ' + s} /><span>{h}</span><em className="mono">{items.length}</em></h3>
+                <ul>{items.map(it => <li key={it}>{it}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
   )
 }
 
-/* ───────────────────────── FAQ ───────────────────────── */
+/* ───────────────────────── FAQ (community-style cards) ───────────────────────── */
 
 const FAQ = [
   ['Does the AI decide the root cause?', 'No. A fixed, repeatable ranking picks it. The LLM only writes the summary, and every claim must cite evidence.'],
@@ -616,83 +792,73 @@ const FAQ = [
 
 function Faq() {
   return (
-    <section className="block" id="faq">
-      <div className="faq-grid">
-        <div className="left-head" data-reveal>
-          <p className="eyebrow accent"><Scramble text="FAQ" /></p>
-          <h2 className="h2"><Words lines={['Questions,', 'answered.']} /></h2>
+    <>
+      <Label id="faq">FAQ</Label>
+      <section className="faqx">
+        <div className="faq-band grain grain-grey">
+          <SelectBox><h2 className="h2">Questions, <Hl>answered.</Hl></h2></SelectBox>
         </div>
-        <div className="faq" data-reveal>
-          {FAQ.map(([q, a]) => (
-            <details key={q}>
-              <summary>{q}<span aria-hidden="true">+</span></summary>
-              <p>{a}</p>
-            </details>
+        <div className="qcards" data-reveal>
+          {FAQ.map(([q, a], i) => (
+            <article className="qcard" key={q}>
+              <div className="qcard-head">
+                <span className="q-ava mono">Q{i + 1}</span>
+                <p className="q-q">{q}</p>
+              </div>
+              <p className="q-a">{a}</p>
+            </article>
           ))}
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   )
 }
 
 /* ───────────────────────── Closing + footer ───────────────────────── */
 
-function PixelField() {
-  const r = rng(3)
-  const cols = 80, rows = 22, s = 18
-  const cells = []
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const edge = Math.min(x, cols - 1 - x) / 14 + (rows - y) / 30
-      // Keep the band behind the headline almost empty so the text stays readable.
-      const text = x > 16 && x < cols - 17 && y > 3 && y < rows - 4
-      if (r() > (text ? 0.985 : Math.min(0.92, 0.35 + edge * 0.5))) cells.push(<rect key={`${x}-${y}`} x={x * s} y={y * s} width={s - 4} height={s - 4} className={r() > 0.93 ? 'px-hot' : 'px'} />)
-    }
-  }
-  return <svg className="pixel-field" viewBox={`0 0 ${cols * s} ${rows * s}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">{cells}</svg>
-}
-
 function Closing() {
   return (
-    <section className="closing" data-reveal>
-      <PixelField />
-      <div className="closing-inner">
-        <h2 className="display sm"><Words lines={['Try it on your', 'next incident.']} /></h2>
-        <div className="hero-ctas fx" style={{ '--fx': '550ms' }}>
-          <a href="#quickstart" className="btn btn-ink btn-lg">Get started</a>
-          <a href={GITHUB} className="btn btn-outline btn-lg"><GitHubIcon /> View on GitHub</a>
+    <>
+      <div className="lime-strip grain" aria-hidden="true" />
+      <div className="rule-gap" aria-hidden="true"><span /><span /></div>
+      <section className="cta">
+        <div className="cta-panel grain" data-reveal>
+          <h2 className="cta-h">Trying InfraMind is<br />simple, local, and free.</h2>
+          <div className="ctas center">
+            <a href="#quickstart" className="btn btn-ink">Get started</a>
+            <TLink href={DOCS} className="on-lime">Read the docs</TLink>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   )
 }
 
 function Footer({ theme, setTheme }) {
   const cols = [
-    ['Product', [['Features', '#features'], ['How it works', '#pipeline'], ['Quickstart', '#quickstart'], ['Roadmap', '#roadmap'], ['FAQ', '#faq']]],
+    ['Product', [['Detection', '#detect'], ['Root cause', '#rca'], ['Alerts', '#alerts'], ['Security', '#security'], ['Integrations', '#integrations']]],
+    ['Get started', [['Quickstart', '#quickstart'], ['Roadmap', '#roadmap'], ['FAQ', '#faq'], ['GitHub', GITHUB]]],
     ['Docs', [['Architecture', 'architecture'], ['Detection', 'detection'], ['Root cause', 'rca'], ['Alerting', 'alerting'], ['Deployment', 'packaging']]],
-    ['Project', [['GitHub', GITHUB], ['System design', 'overview'], ['Evaluation', 'evaluation'], ['Decisions', 'decisions'], ['Glossary', 'glossary']]],
+    ['Project', [['System design', 'overview'], ['Evaluation', 'evaluation'], ['Decisions', 'decisions'], ['Glossary', 'glossary']]],
   ]
   return (
-    <footer className="lfoot">
-      <div className="lfoot-inner">
-        <div className="lfoot-brand">
-          <a href="#top" className="lnav-brand lg"><Brand size={30} /></a>
-          <p className="lfoot-tag">Root cause first.<br />Evidence always.</p>
-          <ThemeSegment theme={theme} setTheme={setTheme} />
-        </div>
-        <div className="lfoot-cols">
-          {cols.map(([h, links]) => (
-            <div key={h}>
-              <p className="eyebrow">{h}</p>
-              {links.map(([l, id]) => <a key={l} href={id.startsWith('#') || id.startsWith('http') ? id : `${DOCS}#${id}`}>{l}</a>)}
-            </div>
-          ))}
-        </div>
+    <footer className="foot">
+      <div className="wrap-wide foot-grid">
+        <a href="#top" className="lnav-brand"><Brand /></a>
+        {cols.map(([h, links]) => (
+          <div className="foot-col" key={h}>
+            <p className="foot-h mono">{h}</p>
+            {links.map(([l, id]) => <a key={l} href={id.startsWith('#') || id.startsWith('http') ? id : `${DOCS}#${id}`}>{l}</a>)}
+          </div>
+        ))}
       </div>
-      <div className="lfoot-legal">
-        <span>InfraMind · MIT License · 2026</span>
-        <span>Preview · updated {STATUS_DATE}</span>
+      <div className="foot-bar">
+        <div className="wrap-wide foot-bar-in">
+          <span className="mono foot-copy">© 2026 InfraMind</span>
+          <span className="foot-mid">Preview · updated {STATUS_DATE}</span>
+          <span className="foot-links"><a href={GITHUB}>MIT License</a><a href={DOCS}>Docs</a><a href={GITHUB}>GitHub</a></span>
+          <ThemeIconButton theme={theme} setTheme={setTheme} />
+        </div>
       </div>
     </footer>
   )
@@ -703,15 +869,14 @@ export default function Landing() {
   useReveal()
   return (
     <>
-      <Nav theme={theme} setTheme={setTheme} />
-      <main className="landing">
+      <Nav />
+      <main>
         <Hero />
+        <Intro />
+        {PRODUCTS.map(p => <Product key={p.id} p={p} />)}
+        <Security />
         <Integrations />
-        <Stats />
-        <Pipeline />
-        <Method />
-        <Trust />
-        <Alerts />
+        <Numbers />
         <Quickstart />
         <Roadmap />
         <Faq />
