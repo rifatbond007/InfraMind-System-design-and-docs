@@ -1,4 +1,4 @@
-import { Pill, Table, Details, OriginalFigure } from './ui.jsx'
+import { Pill, Table, Details, OriginalFigure, Hl } from './ui.jsx'
 
 const phases = [
   ['P0', 'Repo & tooling', 'built'],
@@ -19,13 +19,10 @@ export default function Hero() {
   return (
     <section id="overview">
       <div className="hero">
-        <div className="hero-box">
-          <span className="draft-badge">Build status · 16 Nov 2026</span>
-          <h1>InfraMind</h1>
-          <span className="stripe"></span>
-          <p className="tagline">Finds the root cause of faults in Kubernetes apps.</p>
-          <p className="hero-goal">When something breaks, InfraMind says <strong>which service caused it</strong>, shows the evidence, and sends <strong>one</strong> alert instead of many.</p>
-        </div>
+        <span className="draft-badge"><span className="dot built" aria-hidden="true" />Build status · 16 Nov 2026</span>
+        <h1>InfraMind <Hl>system design</Hl></h1>
+        <p className="tagline">Finds the root cause of faults in Kubernetes apps.</p>
+        <p className="hero-goal">When something breaks, InfraMind says <strong>which service caused it</strong>, shows the evidence, and sends <strong>one</strong> alert instead of many.</p>
         <div className="hero-stats">
           <div className="stat"><strong>11 / 12</strong>phases built</div>
           <div className="stat"><strong>1016</strong>tests passing</div>
