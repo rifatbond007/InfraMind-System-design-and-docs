@@ -13,8 +13,7 @@ const terms = [
 export default function Glossary() {
   return (
     <section id="glossary">
-      <span className="section-stripe"></span>
-      <p className="section-subtitle">Reference</p>
+      <div className="sec-label"><span className="sec-tick" aria-hidden="true" />Reference</div>
       <h2 className="section-title">Glossary</h2>
       <dl className="glossary">
         {terms.map(([t, d]) => (

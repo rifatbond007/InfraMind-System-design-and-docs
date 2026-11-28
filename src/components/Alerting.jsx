@@ -38,6 +38,7 @@ export default function Alerting() {
           <li>No LLM key? The alert uses a simple template summary.</li>
           <li>Acknowledging needs a person's GitHub name; bots are rejected.</li>
           <li>Fixed on 10 Nov: the LLM key was never read, and acknowledging an incident failed.</li>
+          <li>Fixed on 16 Nov: saved incidents never updated or closed (only the first version reached this stage), and a summary could name a different cause than the saved ranking. The summary is now rewritten, without a new alert, when the top cause changes and when the incident closes.</li>
         </ul>
         <OriginalFigure src="/assets/Pasted%20image%20(11).png" label="Alerting pipeline" />
         <OriginalFigure src="/assets/Pasted%20image%20(12).png" label="Example alert" />

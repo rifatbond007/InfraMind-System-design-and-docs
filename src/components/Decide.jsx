@@ -9,10 +9,12 @@ const items = [
   { id: 'Timeline', ask: 'Give the paper (P9) 3–4 weeks.', why: 'The old timeline was written before the build.' },
   { id: 'D21–D25', ask: 'Sign off the graph, change-tracking, scripts and commit rules.', why: 'Agreed by the team on 10–11 Oct.' },
   { id: 'D7-Replay', ask: 'Evaluate by replaying recorded signals.', why: 'Same input gives the same result every time.' },
-  { id: 'D26–D27', ask: 'Run only pod-level faults for now; ship 4 Deployments instead of 7.', why: 'Other faults are blocked; 7 pods would add nothing.' },
-  { id: 'D28', ask: 'Let one module (inframind.main) join RCA, LLM, alerts and storage.', why: 'Without it, incidents were ranked but never saved or alerted.' },
+  { id: 'D26–D27', ask: 'Keep faults that cannot run marked as blocked, never scored; ship 4 Deployments instead of 7.', why: 'A blocked fault must not become a fake zero; 7 pods would add nothing.' },
+  { id: 'D28', ask: 'Let one module (inframind.main) join RCA, LLM, alerts and storage; rewrite the summary when the top cause changes.', why: 'Without it, incidents were never saved, and a saved summary could name the wrong cause.' },
   { id: 'D2 (library)', ask: 'Accept our own graph code instead of NetworkX.', why: 'The code never used NetworkX; the docs still say it does.' },
-  { id: 'D2-Chaos', ask: 'Switch Chaos Mesh to the containerd runtime.', why: 'Without it, CPU, memory and network faults do not work.' },
+  { id: 'D2-Chaos', ask: 'Switch Chaos Mesh to the containerd runtime (applied 16 Nov with team approval).', why: 'Container, CPU, memory and network faults were silently refused; container kill now works.' },
+  { id: 'D29', ask: 'Detect a replaced pod as an anomaly.', why: 'A killed pod comes back in seconds and was not detected at all.' },
+  { id: 'D30', ask: 'Count failed calls against the service called, and rank a service below another failing one as deeper. (Proposed: still being checked.)', why: 'The cart kill was blamed on the frontend 5 of 5 times; with D30, 5 of 5 correct.' },
 ]
 
 export default function Decide() {

@@ -6,16 +6,16 @@ Design and build-status documentation for **InfraMind**, a Kubernetes-based mult
 
 The site shows, for every part of the system, **what was planned, what is built, and where they differ**. The implementation lives in the separate `infraMind` repository (`inframind-core`).
 
-## Status (10 Nov 2026)
+## Status (16 Nov 2026)
 
 | Phase | State |
 |---|---|
 | P0–P4b: tooling, testbed, signal schema + Redis bus, ingestion, detection, correlation | Built, tested and verified live |
-| P5 RCA, P5b LLM explainer, P6 alerting + storage + API, P8 Helm packaging | Built, tested and wired end to end; seen live on the testbed (969 tests pass) |
-| P7 evaluation | Harness built, replay only; no results yet |
+| P5 RCA, P5b LLM explainer, P6 alerting + storage + API, P8 Helm packaging | Built, tested and wired end to end; seen live on the testbed (1016 tests pass) |
+| P7 evaluation | Live recording works; 2 of 13 runnable scenarios recorded (5 runs each); first scores are dev-split only, no final results |
 | P9 paper | Not started |
 
-Since 10 Nov (D28) the `rca` process runs `python -m inframind.main`: the RCA worker plus a hook that stores every ranked incident in Postgres, asks a hosted LLM (Groq by default) for a summary when an alert is due, sends the alert and records it with audit rows. A live traffic burst went through every stage to the API. A live run with a Groq key returned an accepted LLM summary. Open items: a live chaos fault, supervisor review of D28; Chaos Mesh only injects pod-level faults on the kind testbed (containerd runtime mismatch), which blocks 6 of 14 scenarios.
+Since 16 Nov Chaos Mesh runs with the containerd runtime (D2-Chaos-runtime), so container kills work as well as pod kills; stress and network faults are still to be checked live. The recorder confirms each fault really happened before recording it, waits 10 quiet minutes between runs, and records each of the 5 runs separately. The D7 baselines were rebuilt to use real evidence. New: pod-kill detection (D29) and, proposed, blaming the service a failing call was sent to (D30). Dev-split scores so far: cartservice pod kill, InfraMind top-1 5/5 (best baseline 4/5); shippingservice container kill, top-1 2/4. Open items: record the other 11 scenarios, a fault-free run, the LLM-only baseline, supervisor review of D28–D30 and D2-Chaos.
 
 ## Reading the site
 

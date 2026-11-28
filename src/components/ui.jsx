@@ -16,11 +16,15 @@ export function Pill({ status, children }) {
   return <span className={'pill ' + s.cls}>{children || s.label}</span>
 }
 
+// Yellow highlight box, as on the landing page.
+export function Hl({ children }) {
+  return <span className="hl-box"><span>{children}</span></span>
+}
+
 export function Section({ id, eyebrow, title, summary, tags = [], children }) {
   return (
     <section id={id}>
-      <span className="section-stripe"></span>
-      {eyebrow && <p className="section-subtitle">{eyebrow}</p>}
+      <div className="sec-label"><span className="sec-tick" aria-hidden="true" />{eyebrow || title}</div>
       <h2 className="section-title">{title}</h2>
       {(summary || tags.length > 0) && (
         <p className="summary">

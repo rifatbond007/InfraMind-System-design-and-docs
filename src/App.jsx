@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import Navbar from './components/Navbar.jsx'
+import Navbar, { TopBar } from './components/Navbar.jsx'
 import Hero from './components/Hero.jsx'
 import Decide from './components/Decide.jsx'
 import Architecture from './components/Architecture.jsx'
@@ -30,7 +30,7 @@ export default function App() {
     const update = () => {
       let current = 'overview'
       const scrollY = window.scrollY
-      const offset = window.innerWidth <= 768 ? 90 : 40
+      const offset = window.innerWidth <= 900 ? 130 : 90
       sections.forEach(s => {
         if (scrollY >= s.getBoundingClientRect().top + scrollY - offset) current = s.id
       })
@@ -46,26 +46,29 @@ export default function App() {
   }, [])
 
   return (
-    <div className="wrapper">
-      <Navbar active={active} />
-      <main>
-        <div className="container">
-          <Hero />
-          <Decide />
-          <Architecture />
-          <Testbed />
-          <Ingestion />
-          <Detection />
-          <Correlation />
-          <RCA />
-          <Alerting />
-          <Evaluation />
-          <Packaging />
-          <Decisions />
-          <TechStack />
-          <Glossary />
-        </div>
-      </main>
-    </div>
+    <>
+      <TopBar />
+      <div className="shell">
+        <Navbar active={active} />
+        <main>
+          <div className="container">
+            <Hero />
+            <Decide />
+            <Architecture />
+            <Testbed />
+            <Ingestion />
+            <Detection />
+            <Correlation />
+            <RCA />
+            <Alerting />
+            <Evaluation />
+            <Packaging />
+            <Decisions />
+            <TechStack />
+            <Glossary />
+          </div>
+        </main>
+      </div>
+    </>
   )
 }
