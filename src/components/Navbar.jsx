@@ -14,7 +14,7 @@ const links = [
   { href: '#correlation',  label: 'Correlation',   s: 'built' },
   { href: '#rca',          label: 'Root cause',    s: 'built' },
   { href: '#alerting',     label: 'Alerting',      s: 'built' },
-  { href: '#evaluation',   label: 'Evaluation',    s: 'changed' },
+  { href: '#evaluation',   label: 'Evaluation',    s: 'built' },
   { href: '#packaging',    label: 'Packaging',     s: 'built' },
   { href: '#decisions',    label: 'Decisions',     s: null },
   { href: '#stack',        label: 'Stack',         s: null },

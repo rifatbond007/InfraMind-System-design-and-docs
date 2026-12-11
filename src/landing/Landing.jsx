@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { DOCS, Brand, Logo, useTheme, ThemeIconButton, Command, useReveal, useScrolled, useCycle } from './parts.jsx'
 
-const STATUS_DATE = '16 Nov 2026'
+const STATUS_DATE = '11 Dec 2026'
 const GITHUB = 'https://github.com/rifatbond007/inframind-core'
 
 // Deterministic pseudo-random numbers so the decorative graphics render the same every time.
@@ -249,10 +249,10 @@ function Hero() {
       <PixelField />
       <div className="hero-split wrap-wide">
         <div className="hero-copy" data-reveal>
-          <h1 className="hero-h1">Root Cause Analysis<br />for <Hl>Kubernetes</Hl> and <Hl>SREs</Hl></h1>
-          <p className="hero-sub">InfraMind turns a flood of Kubernetes signals into one incident, and tells you which service caused it, with proof.</p>
+          <h1 className="hero-h1">Know which service broke,<br /><Hl>the moment</Hl> it breaks.</h1>
+          <p className="hero-sub">InfraMind plugs into the Prometheus, Loki and Jaeger already running on your Kubernetes cluster. When something fails, it finds the service that caused it and sends one alert with the evidence. Install it with one Helm chart.</p>
           <div className="ctas">
-            <a href="#quickstart" className="btn btn-ink">Get started</a>
+            <a href="#quickstart" className="btn btn-ink">Install on your cluster</a>
             <a href={DOCS} className="btn btn-soft">Read the docs</a>
           </div>
         </div>
@@ -271,7 +271,7 @@ function Intro() {
       <section className="intro">
         <SelectBox><h2 className="h2">From a flood of signals to <Hl>one answer,</Hl><br />with the proof behind it.</h2></SelectBox>
         <div className="intro-foot" data-reveal>
-          <p className="intro-sub">Detection, grouping, root cause ranking and alerting in one open-source pipeline for Kubernetes.</p>
+          <p className="intro-sub">Detection, grouping, root cause ranking and alerting in one open source service you run on your own Kubernetes cluster.</p>
           <a href="#rca" className="btn btn-ink">See how it ranks</a>
         </div>
       </section>
@@ -363,7 +363,7 @@ const PRODUCTS = [
     features: [
       ['pulse', 'Anomaly detection', 'Spot what looks abnormal in metrics, logs, traces and alerts.', 'See Detection', 'detection'],
       ['merge', 'Incident grouping', 'Related problems merge into one incident and one alert.', 'See Grouping', 'correlation'],
-      ['gauge', 'Watches itself', 'Six health metrics and a ready-made Grafana dashboard.', 'See Architecture', 'architecture'],
+      ['gauge', 'Watches itself', 'Eight health metrics and two ready-made Grafana dashboards.', 'See Packaging', 'packaging'],
     ],
     win: <IncidentsWin />,
   },
@@ -374,7 +374,7 @@ const PRODUCTS = [
     features: [
       ['scale', 'Same answer every time', 'A fixed scoring formula ranks the suspects. No randomness.', 'See the formula', 'rca'],
       ['graph', 'Follow the calls', 'Failures spread from callee to caller, so it walks the call graph.', 'See the graph walk', 'rca'],
-      ['bars', 'Four weighted signals', 'Severity, call depth, onset and recent change, with fixed weights.', 'See the weights', 'rca'],
+      ['bars', 'Four weighted signals', 'Severity, call depth, onset and recent deploys or config changes, with fixed weights.', 'See the weights', 'rca'],
     ],
     win: <RcaWin />,
   },
@@ -682,10 +682,10 @@ function DotWave() {
 
 function Numbers() {
   const cells = [
-    ['layers', 'Four signal sources', 'Metrics, logs, traces and alerts.'],
-    ['bolt', 'One alert per incident', 'Related problems become one alert, not a flood.'],
-    ['box', 'Four pods to run', 'One Helm chart.'],
-    ['code', 'Free and open source', 'MIT licensed. Read every line.'],
+    ['bolt', 'Right first in 92.6%', 'The faulty service ranked first in 25 of 27 test faults.'],
+    ['layers', 'Top three, every time', 'The faulty service was in the top three in 27 of 27.'],
+    ['pulse', '15 s to detect', 'Median time from the fault to the incident.'],
+    ['code', 'Free and open source', 'MIT licensed. Four pods, one Helm chart.'],
   ]
   return (
     <>
@@ -694,7 +694,7 @@ function Numbers() {
         <div className="wrap">
           <div className="split-head" data-reveal>
             <div>
-              <p className="eyebrow"><Icon name="map" />Preview · MIT licensed</p>
+              <p className="eyebrow"><Icon name="map" />Measured on a fault injection benchmark</p>
               <h2 className="h2">Many signals in.<br />Only <Hl>one alert</Hl> out.</h2>
             </div>
             <a href={GITHUB} className="btn btn-ink">View on GitHub</a>
@@ -718,9 +718,9 @@ function Numbers() {
 
 function Quickstart() {
   const steps = [
-    ['Add your settings', 'cp .env.example .env', 'A private settings file. An LLM key is optional.'],
-    ['Start everything', 'make up', 'A test cluster, a demo shop, monitoring and InfraMind.'],
-    ['See incidents', 'curl localhost:8080/incidents', 'Turn on the shop\'s traffic first (off by default to save memory). Or open Grafana on port 30300.'],
+    ['Get the chart', 'git clone https://github.com/rifatbond007/inframind-core', 'The Helm chart lives in the repo; the image is public at ghcr.io/rifatbond007/inframind-core.'],
+    ['Point it at your stack', 'helm install inframind inframind-core/deploy/helm/inframind --set image.tag=dev -f my-values.yaml', 'In my-values.yaml set your Prometheus, Loki, Jaeger, Redis and Postgres addresses and the namespaces to watch. An LLM key is optional.'],
+    ['See incidents', 'kubectl port-forward svc/inframind-api 8080', 'Then open localhost:8080/incidents. Just want to try it? make up runs everything on a local test cluster.'],
   ]
   return (
     <>
@@ -728,7 +728,7 @@ function Quickstart() {
       <section className="qs">
         <div className="wrap">
           <div className="split-head" data-reveal>
-            <h2 className="h2">Running in <Hl>three</Hl> commands.</h2>
+            <h2 className="h2">On your cluster in <Hl>three</Hl> steps.</h2>
             <a href={`${DOCS}#packaging`} className="btn btn-ink">Full setup guide</a>
           </div>
           <div className="stories" data-reveal>
@@ -752,9 +752,9 @@ function Quickstart() {
 
 function Roadmap() {
   const cols = [
-    ['Shipped', 'built', ['Anomaly detection', 'Incident grouping', 'Root cause ranking', 'LLM summaries with evidence', 'Alerts and incident API', 'Live end-to-end pipeline', 'Grafana dashboard', 'Real chaos-fault recording']],
-    ['In progress', 'changed', ['Benchmark results', 'Network and stress faults', 'Helm install on the cluster']],
-    ['Next', 'planned', ['Slack and email alerts', 'Kubernetes change tracking']],
+    ['Shipped', 'built', ['Anomaly detection', 'Incident grouping', 'Root cause ranking', 'LLM summaries with evidence', 'Alerts and incident API', 'Kubernetes change tracking', 'Benchmark results', 'Grafana dashboards', 'Public Docker image']],
+    ['In progress', 'changed', ['Helm install on other clusters', 'Network and stress faults', 'Research paper']],
+    ['Next', 'planned', ['Slack and email alerts', 'Measuring alert reduction']],
   ]
   return (
     <>
@@ -785,8 +785,9 @@ const FAQ = [
   ['Does the AI decide the root cause?', 'No. A fixed, repeatable ranking picks it. The LLM only writes the summary, and every claim must cite evidence.'],
   ['Do I need an LLM API key?', 'No. Without one the alert carries a plain template summary. With a key (Groq by default, or any OpenAI-compatible API) the LLM writes it. A local Ollama fallback can be switched on.'],
   ['What access does it need?', 'Read-only access to your cluster, plus your Prometheus, Loki and Jaeger.'],
-  ['Has it been tested on real failures?', 'Yes, on a test cluster. Chaos Mesh kills real pods and containers in the demo shop, and InfraMind is scored against 6 simpler methods. In the first runs it detected every fault within 3 seconds and ranked the killed service first in 7 of 9; the full benchmark is still being recorded, so there are no final numbers yet.'],
-  ['Is it production-ready?', 'Not yet. It is a preview. The full pipeline runs on a local test cluster with a demo shop.'],
+  ['Can I run it on my own cluster?', 'Yes. Install the Helm chart and point it at your Prometheus, Loki, Jaeger, Redis and Postgres. It asks only for read-only access and runs as four pods. Installing on clusters other than our test cluster is new, so please tell us how it goes.'],
+  ['Has it been tested on real failures?', 'Yes. We broke real services on purpose (killed pods and containers, broke configurations) and scored InfraMind against five other methods. On the final test set it detected every fault, with a median of 15 s, and named the faulty service first in 25 of 27 cases. The best other method got 14 of 27.'],
+  ['Is it production-ready?', 'It is a preview. It has been proven on a test cluster with a demo shop; we recommend starting on a staging cluster.'],
   ['Is it free?', 'Yes. It is open source under the MIT license.'],
 ]
 
@@ -823,7 +824,7 @@ function Closing() {
       <div className="rule-gap" aria-hidden="true"><span /><span /></div>
       <section className="cta">
         <div className="cta-panel grain" data-reveal>
-          <h2 className="cta-h">Trying InfraMind is<br />simple, local, and free.</h2>
+          <h2 className="cta-h">Run InfraMind on<br />your cluster, for free.</h2>
           <div className="ctas center">
             <a href="#quickstart" className="btn btn-ink">Get started</a>
             <TLink href={DOCS} className="on-lime">Read the docs</TLink>

@@ -33,7 +33,7 @@ export default function Architecture() {
         { name: 'Message bus', plan: 'Kafka or Redis', status: 'changed', built: 'Redis Streams.' },
         { name: 'Collect', plan: 'Logs, metrics, traces, alerts', status: 'built', built: 'All four.' },
         { name: 'Detect + group', plan: 'Group first, then detect', status: 'changed', built: 'Order flipped: detect first, then group.' },
-        { name: 'Find the cause', plan: 'Graph + changes + LLM', status: 'built', built: 'Graph search and scoring. LLM only explains.' },
+        { name: 'Find the cause', plan: 'Graph + changes + LLM', status: 'built', built: 'Graph search, scoring and recent deploys. LLM only explains.' },
         { name: 'Save, explain, alert', plan: 'Separate services', status: 'changed', built: 'One process does all three, in that order (D28).' },
       ]} />
 

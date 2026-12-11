@@ -19,8 +19,8 @@ export default function TechStack() {
 
       <h3 className="h3">Testing</h3>
       <div className="hero-stats inline">
-        <div className="stat"><strong>969</strong>tests passing</div>
-        <div className="stat"><strong>6</strong>CI checks on every push</div>
+        <div className="stat"><strong>1115</strong>tests</div>
+        <div className="stat"><strong>5</strong>CI jobs on every push, incl. image publishing</div>
       </div>
     </Section>
   )
