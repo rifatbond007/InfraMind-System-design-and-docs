@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { DOCS, Brand, Logo, useTheme, ThemeIconButton, Command, useReveal, useScrolled, useCycle } from './parts.jsx'
 
-const STATUS_DATE = '16 Nov 2026'
+const STATUS_DATE = '11 Dec 2026'
 const GITHUB = 'https://github.com/rifatbond007/inframind-core'
 
 // Deterministic pseudo-random numbers so the decorative graphics render the same every time.
@@ -151,7 +151,6 @@ function Collage() {
           )
         })}
       </div>
-      <p className="collage-note mono">Example data</p>
     </div>
   )
 }
@@ -249,10 +248,10 @@ function Hero() {
       <PixelField />
       <div className="hero-split wrap-wide">
         <div className="hero-copy" data-reveal>
-          <h1 className="hero-h1">Root Cause Analysis<br />for <Hl>Kubernetes</Hl> and <Hl>SREs</Hl></h1>
-          <p className="hero-sub">InfraMind turns a flood of Kubernetes signals into one incident, and tells you which service caused it, with proof.</p>
+          <h1 className="hero-h1">Know which service broke,<br /><Hl>the moment</Hl> it breaks.</h1>
+          <p className="hero-sub">InfraMind finds the service behind every Kubernetes incident and sends one alert with the evidence.</p>
           <div className="ctas">
-            <a href="#quickstart" className="btn btn-ink">Get started</a>
+            <a href="#quickstart" className="btn btn-ink">Install on your cluster</a>
             <a href={DOCS} className="btn btn-soft">Read the docs</a>
           </div>
         </div>
@@ -264,14 +263,112 @@ function Hero() {
 
 /* ───────────────────────── Product intro + product blocks ───────────────────────── */
 
+// "From a flood of signals to one answer", animated: grey signals stream in from the four
+// sources, Detect lights up, one yellow incident travels through Group and Rank along the centre
+// line, and a single alert comes out. Loops over three example incidents. Example data only.
+const SF_W = 1200
+const SF_H = 300
+const SF_MID = 150
+const SF_SRC = [['bars', 'Prometheus'], ['list', 'Loki'], ['graph', 'Jaeger'], ['bolt', 'Alertmanager']]
+const SF_Y = [45, 115, 185, 255]
+const SF_STAGES = [['pulse', 'Detect', 330], ['merge', 'Group', 520], ['scale', 'Rank', 710]]
+const SF_STAGE_W = 130
+const SF_CARD_X = 900
+const SF_SCENES = [
+  ['cartservice', 'Errors rose first, then checkout calls to it failed.'],
+  ['redis-cart', 'The pod was killed, then cartservice errors followed.'],
+  ['productcatalogservice', 'Calls to it slowed down before the frontend did.'],
+]
+const SF_MS = [0, 1800, 2600, 3400, 4200, 8200] // flood, detect, group, rank, alert, next
+
+function useSignalLoop() {
+  const ref = useRef(null)
+  const [visible, setVisible] = useState(false)
+  const [shown, setShown] = useState(false)
+  const [phase, setPhase] = useState(0)
+  const [run, setRun] = useState(0)
+  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') { setShown(true); setVisible(true); return }
+    const io = new IntersectionObserver(([e]) => { setVisible(e.isIntersecting); if (e.isIntersecting) setShown(true) }, { threshold: 0.3 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  useEffect(() => {
+    if (reduced) { setPhase(4); return }
+    if (!visible) return
+    const lead = run === 0 ? 700 : 0
+    const timers = SF_MS.slice(1, 5).map((ms, k) => setTimeout(() => setPhase(k + 1), ms + lead))
+    timers.push(setTimeout(() => { setPhase(0); setRun(r => r + 1) }, SF_MS[5] + lead))
+    return () => timers.forEach(clearTimeout)
+  }, [visible, run, reduced])
+  return { ref, shown: shown || reduced, reduced, phase, run, scene: SF_SCENES[run % SF_SCENES.length] }
+}
+
+// A grey signal that keeps flowing along a path (SMIL, loops on its own).
+function Stream({ path, begin, dur = 2.4 }) {
+  return (
+    <rect className="spacket" width="7" height="7" x="-3.5" y="-3.5" opacity="0">
+      <animateMotion dur={`${dur}s`} begin={`${begin}s`} repeatCount="indefinite" path={path} calcMode="spline" keyTimes="0;1" keySplines=".45 0 .55 1" />
+      <animate attributeName="opacity" dur={`${dur}s`} begin={`${begin}s`} repeatCount="indefinite" values="0;1;1;0" keyTimes="0;.12;.85;1" />
+    </rect>
+  )
+}
+
+const sfX = v => pct(v, SF_W)
+const sfY = v => pct(v, SF_H)
+
+function SignalFlow() {
+  const { ref, shown, reduced, phase, run, scene } = useSignalLoop()
+  const srcPath = y => `M190 ${y} C262 ${y} 258 ${SF_MID} 330 ${SF_MID}`
+  const centre = k => SF_STAGES[k][2] + SF_STAGE_W / 2
+  const hops = [[centre(0), centre(1)], [centre(1), centre(2)], [centre(2), SF_CARD_X + 6]]
+  return (
+    <div className={'sflow' + (shown ? ' on' : '') + ' p' + phase} ref={ref}>
+      <div className="sflow-stage" role="img" aria-label="Signals from Prometheus, Loki, Jaeger and Alertmanager are detected, grouped and ranked into one alert">
+        <svg className="sflines" viewBox={`0 0 ${SF_W} ${SF_H}`} preserveAspectRatio="none" aria-hidden="true">
+          {SF_Y.map((y, k) => <path key={k} className="sl draw" style={{ '--i': k }} d={srcPath(y)} />)}
+          <path className="sl draw" style={{ '--i': 4 }} d={`M330 ${SF_MID} H${SF_CARD_X}`} />
+          {hops.map(([a, b], k) => (
+            <path key={`h${run}-${k}`} className={'sl hot' + (phase >= k + 2 ? ' go' : '')} d={`M${a} ${SF_MID} H${b}`} />
+          ))}
+          {shown && !reduced && SF_Y.flatMap((y, k) => [0, 1, 2].map(j => (
+            <Stream key={`${k}-${j}`} path={srcPath(y)} begin={k * 0.35 + j * 0.8} />
+          )))}
+          {phase >= 2 && phase <= 4 && (
+            <Packet key={`p${run}-${phase}`} path={`M${hops[phase - 2][0]} ${SF_MID} H${hops[phase - 2][1]}`} dur={0.7} big />
+          )}
+        </svg>
+        {SF_SRC.map(([ic, label], k) => (
+          <span key={label} className="spill src" style={{ left: 0, top: sfY(SF_Y[k]), width: sfX(190), '--i': k }}>
+            <Icon name={ic} />{label}<span className="slive" />
+          </span>
+        ))}
+        {SF_STAGES.map(([ic, label, x], k) => (
+          <span key={label} className={'spill stage' + (phase >= k + 1 ? ' lit' : '')} style={{ left: sfX(x), top: sfY(SF_MID), width: sfX(SF_STAGE_W), '--i': k + 4 }}>
+            <Icon name={ic} />{label}
+          </span>
+        ))}
+        <div className={'salert' + (phase >= 4 ? ' in' : '')} key={`a${run}`} style={{ left: sfX(SF_CARD_X), top: sfY(SF_MID), width: sfX(SF_W - SF_CARD_X) }}>
+          <p className="salert-head"><span className="sdot" />1 alert</p>
+          <p className="salert-body">Likely root cause: <b className="sroot">{scene[0]}</b>. {scene[1]}</p>
+        </div>
+      </div>
+      <div className="scaps"><span>Many signals in</span><span>Detected, grouped, ranked</span><span>One alert out</span></div>
+    </div>
+  )
+}
+
 function Intro() {
   return (
     <>
       <Label id="product" edge="lime left">Product</Label>
       <section className="intro">
         <SelectBox><h2 className="h2">From a flood of signals to <Hl>one answer,</Hl><br />with the proof behind it.</h2></SelectBox>
+        <div className="wrap" data-reveal><SignalFlow /></div>
         <div className="intro-foot" data-reveal>
-          <p className="intro-sub">Detection, grouping, root cause ranking and alerting in one open-source pipeline for Kubernetes.</p>
+          <p className="intro-sub">Detection, grouping, root cause ranking and alerting in one open source service you run on your own Kubernetes cluster.</p>
           <a href="#rca" className="btn btn-ink">See how it ranks</a>
         </div>
       </section>
@@ -295,7 +392,7 @@ const Badge = ({ t, c }) => <span className={'peek-badge is-' + c}>{t}</span>
 
 function IncidentsWin() {
   return (
-    <Win title="Incidents" sub="Example data · grouped from many signals" action="Acknowledge">
+    <Win title="Incidents" sub="Grouped from many signals" action="Acknowledge">
       <div className="wt">
         <div className="wr wh" style={{ '--g': '1.4fr 1fr .8fr .9fr' }}><span>Incident</span><span>Severity</span><span>Services</span><span>Status</span></div>
         <div className="wr" style={{ '--g': '1.4fr 1fr .8fr .9fr' }}><span>checkout path</span><span><Badge t="critical" c="red" /></span><span className="dim">3</span><span><Badge t="open" c="amber" /></span></div>
@@ -313,7 +410,7 @@ function RcaWin() {
   const rows = [['cartservice', '0.82', 2, 'ev-3'], ['redis-cart', '0.57', 3, 'ev-5'], ['checkoutservice', '0.31', 1, 'ev-1']]
   const g = { '--g': '28px 1.6fr .8fr .6fr .8fr' }
   return (
-    <Win title="Likely root cause" sub="Example data · incident: checkout path">
+    <Win title="Likely root cause" sub="Incident: checkout path">
       <div className="wt">
         <div className="wr wh" style={g}><span>#</span><span>Service</span><span>Score</span><span>Depth</span><span>Evidence</span></div>
         {rows.map(([s, sc, d, ev], i) => (
@@ -335,7 +432,7 @@ function RcaWin() {
 
 function AlertWin() {
   return (
-    <Win title="Alert · checkout path" sub="Example data · critical · 3 services" action="Resolve">
+    <Win title="Alert · checkout path" sub="Critical · 3 services" action="Resolve">
       <div className="wsum">
         <p className="wfeed-label">Summary</p>
         <p className="wsum-text">cartservice errors rose first <span className="cite">ev-3</span>, then checkout calls to it failed <span className="cite">ev-5</span>.</p>
@@ -363,7 +460,7 @@ const PRODUCTS = [
     features: [
       ['pulse', 'Anomaly detection', 'Spot what looks abnormal in metrics, logs, traces and alerts.', 'See Detection', 'detection'],
       ['merge', 'Incident grouping', 'Related problems merge into one incident and one alert.', 'See Grouping', 'correlation'],
-      ['gauge', 'Watches itself', 'Six health metrics and a ready-made Grafana dashboard.', 'See Architecture', 'architecture'],
+      ['gauge', 'Watches itself', 'Eight health metrics and two ready-made Grafana dashboards.', 'See Packaging', 'packaging'],
     ],
     win: <IncidentsWin />,
   },
@@ -374,7 +471,7 @@ const PRODUCTS = [
     features: [
       ['scale', 'Same answer every time', 'A fixed scoring formula ranks the suspects. No randomness.', 'See the formula', 'rca'],
       ['graph', 'Follow the calls', 'Failures spread from callee to caller, so it walks the call graph.', 'See the graph walk', 'rca'],
-      ['bars', 'Four weighted signals', 'Severity, call depth, onset and recent change, with fixed weights.', 'See the weights', 'rca'],
+      ['bars', 'Four weighted signals', 'Severity, call depth, onset and recent deploys or config changes, with fixed weights.', 'See the weights', 'rca'],
     ],
     win: <RcaWin />,
   },
@@ -434,9 +531,9 @@ function PixelSteps({ at }) {
   )
 }
 
-// The request path, looped like infisical.com's broker flow: an alert lands in a channel, InfraMind
+// The request path, looped like infisical.com's broker flow: an alert arrives in the alert feed, InfraMind
 // reads through read-only access and redaction (every call logged), the data sources light up, and the
-// answer goes back to the channel. All messages are example data.
+// answer comes back as one alert. All messages are example data; there is no chat integration yet.
 const FLOW_SCENES = [
   {
     ch: 'checkout', time: '10:42 AM', alert: 'Error rate on checkoutservice is over its threshold.',
@@ -483,7 +580,7 @@ function useFlowLoop() {
 }
 
 // A small square that runs along an SVG path once (SMIL motion, started on mount).
-function Packet({ path, delay = 0 }) {
+function Packet({ path, delay = 0, grey = false, dur = 1.3, big = false }) {
   const ref = useRef(null)
   useEffect(() => {
     const g = ref.current
@@ -493,9 +590,9 @@ function Packet({ path, delay = 0 }) {
   }, [delay])
   return (
     <g ref={ref}>
-      <rect className="fpacket" width="8" height="8" x="-4" y="-4" opacity="0">
-        <animateMotion dur="1.3s" begin="indefinite" fill="freeze" path={path} calcMode="spline" keyTimes="0;1" keySplines=".5 0 .3 1" />
-        <animate attributeName="opacity" dur="1.3s" begin="indefinite" fill="freeze" values="1;1;0" keyTimes="0;.9;1" />
+      <rect className={'fpacket' + (grey ? ' grey' : '') + (big ? ' big' : '')} width={big ? 12 : 8} height={big ? 12 : 8} x={big ? -6 : -4} y={big ? -6 : -4} opacity="0">
+        <animateMotion dur={`${dur}s`} begin="indefinite" fill="freeze" path={path} calcMode="spline" keyTimes="0;1" keySplines=".5 0 .3 1" />
+        <animate attributeName="opacity" dur={`${dur}s`} begin="indefinite" fill="freeze" values="1;1;0" keyTimes="0;.9;1" />
       </rect>
     </g>
   )
@@ -528,13 +625,13 @@ function BrokerFlow() {
     <div className={'bflow' + (shown ? ' on' : '') + ' p' + phase} ref={ref}>
       <div className="bflow-stage">
         <div className="fcard">
-          <div className="fcard-head"><span className="dim">#</span><span className="fcard-ch" key={s.ch}>{s.ch}</span><span className="fcard-tag mono">example</span></div>
+          <div className="fcard-head"><span className="dim">Alerts ·</span><span className="fcard-ch" key={s.ch}>{s.ch}</span></div>
           <div className="fcard-body" key={run}>
             <div className="fmsg">
               <span className="fava am" aria-hidden="true"><Icon name="bolt" size={16} /></span>
               <div>
                 <p className="fmeta"><b>Alertmanager</b><span className="dim">{s.time}</span></p>
-                <p className="ftext"><span className="fmention">@InfraMind</span> {s.alert}</p>
+                <p className="ftext">{s.alert}</p>
               </div>
             </div>
             <div className={'fmsg reply' + (phase >= 1 ? ' in' : '')}>
@@ -674,7 +771,8 @@ function DotWave() {
       const density = Math.min(1, 0.35 + (h - fromBottom) / 9)
       if (!top && r() > density) continue
       if (top && r() > 0.45) continue
-      dots.push(<rect key={`${c}-${y}`} x={c * s} y={y * s} width={top ? 5 : 4} height={top ? 5 : 4} className={top ? 'dw-hot' : fromBottom < 6 ? 'dw-deep' : 'dw'} />)
+      dots.push(<rect key={`${c}-${y}`} x={c * s} y={y * s} width={top ? 5 : 4} height={top ? 5 : 4} className={top ? 'dw-hot' : fromBottom < 6 ? 'dw-deep' : 'dw'}
+        style={top ? { animationDelay: `${(-r() * 6).toFixed(2)}s`, animationDuration: `${(3.5 + r() * 3).toFixed(2)}s` } : undefined} />)
     }
   }
   return <svg className="dotwave" viewBox={`0 0 ${cols * s} ${rows * s}`} preserveAspectRatio="none" aria-hidden="true">{dots}</svg>
@@ -682,20 +780,20 @@ function DotWave() {
 
 function Numbers() {
   const cells = [
-    ['layers', 'Four signal sources', 'Metrics, logs, traces and alerts.'],
-    ['bolt', 'One alert per incident', 'Related problems become one alert, not a flood.'],
-    ['box', 'Four pods to run', 'One Helm chart.'],
-    ['code', 'Free and open source', 'MIT licensed. Read every line.'],
+    ['bolt', 'Right first in 92.6%', 'The faulty service ranked first in 25 of 27 test faults.'],
+    ['layers', 'Top three, every time', 'The faulty service was in the top three in 27 of 27.'],
+    ['pulse', '15 s to detect', 'Median time from the fault to the incident.'],
+    ['code', 'Free and open source', 'MIT licensed. Four pods, one Helm chart.'],
   ]
   return (
     <>
-      <Label id="numbers" edge="lime right">Open source</Label>
+      <Label id="numbers" edge="lime right">Results</Label>
       <section className="nums">
         <div className="wrap">
           <div className="split-head" data-reveal>
             <div>
-              <p className="eyebrow"><Icon name="map" />Preview · MIT licensed</p>
-              <h2 className="h2">Many signals in.<br />Only <Hl>one alert</Hl> out.</h2>
+              <p className="eyebrow"><Icon name="map" />Measured on a fault injection benchmark</p>
+              <h2 className="h2">Tested by <Hl>breaking things</Hl><br />on purpose.</h2>
             </div>
             <a href={GITHUB} className="btn btn-ink">View on GitHub</a>
           </div>
@@ -718,9 +816,9 @@ function Numbers() {
 
 function Quickstart() {
   const steps = [
-    ['Add your settings', 'cp .env.example .env', 'A private settings file. An LLM key is optional.'],
-    ['Start everything', 'make up', 'A test cluster, a demo shop, monitoring and InfraMind.'],
-    ['See incidents', 'curl localhost:8080/incidents', 'Turn on the shop\'s traffic first (off by default to save memory). Or open Grafana on port 30300.'],
+    ['Get the chart', 'git clone https://github.com/rifatbond007/inframind-core', 'Clone the repo for the Helm chart. The image is already public on GHCR.'],
+    ['Point it at your stack', 'helm install inframind inframind-core/deploy/helm/inframind --set image.tag=dev -f my-values.yaml', 'Put your Prometheus, Loki, Jaeger, Redis and Postgres addresses in my-values.yaml, then install.'],
+    ['See incidents', 'kubectl port-forward svc/inframind-api 8080', 'Open localhost:8080/incidents. Only want to try it? make up starts a local test cluster.'],
   ]
   return (
     <>
@@ -728,7 +826,7 @@ function Quickstart() {
       <section className="qs">
         <div className="wrap">
           <div className="split-head" data-reveal>
-            <h2 className="h2">Running in <Hl>three</Hl> commands.</h2>
+            <h2 className="h2">On your cluster in <Hl>three</Hl> steps.</h2>
             <a href={`${DOCS}#packaging`} className="btn btn-ink">Full setup guide</a>
           </div>
           <div className="stories" data-reveal>
@@ -752,9 +850,9 @@ function Quickstart() {
 
 function Roadmap() {
   const cols = [
-    ['Shipped', 'built', ['Anomaly detection', 'Incident grouping', 'Root cause ranking', 'LLM summaries with evidence', 'Alerts and incident API', 'Live end-to-end pipeline', 'Grafana dashboard', 'Real chaos-fault recording']],
-    ['In progress', 'changed', ['Benchmark results', 'Network and stress faults', 'Helm install on the cluster']],
-    ['Next', 'planned', ['Slack and email alerts', 'Kubernetes change tracking']],
+    ['Shipped', 'built', ['Anomaly detection', 'Incident grouping', 'Root cause ranking', 'LLM summaries with evidence', 'Alerts and incident API', 'Kubernetes change tracking', 'Benchmark results', 'Grafana dashboards', 'Public Docker image']],
+    ['In progress', 'changed', ['Helm install on other clusters', 'Network and stress faults', 'Research paper']],
+    ['Next', 'planned', ['Slack and email alerts', 'Measuring alert reduction']],
   ]
   return (
     <>
@@ -785,29 +883,48 @@ const FAQ = [
   ['Does the AI decide the root cause?', 'No. A fixed, repeatable ranking picks it. The LLM only writes the summary, and every claim must cite evidence.'],
   ['Do I need an LLM API key?', 'No. Without one the alert carries a plain template summary. With a key (Groq by default, or any OpenAI-compatible API) the LLM writes it. A local Ollama fallback can be switched on.'],
   ['What access does it need?', 'Read-only access to your cluster, plus your Prometheus, Loki and Jaeger.'],
-  ['Has it been tested on real failures?', 'Yes, on a test cluster. Chaos Mesh kills real pods and containers in the demo shop, and InfraMind is scored against 6 simpler methods. In the first runs it detected every fault within 3 seconds and ranked the killed service first in 7 of 9; the full benchmark is still being recorded, so there are no final numbers yet.'],
-  ['Is it production-ready?', 'Not yet. It is a preview. The full pipeline runs on a local test cluster with a demo shop.'],
+  ['Can I run it on my own cluster?', 'Yes. Install the Helm chart and point it at your Prometheus, Loki, Jaeger, Redis and Postgres. It asks only for read-only access and runs as four pods. Installing on clusters other than our test cluster is new, so please tell us how it goes.'],
+  ['Has it been tested on real failures?', 'Yes. We broke real services on purpose (killed pods and containers, broke configurations) and scored InfraMind against five other methods. On the final test set it detected every fault, with a median of 15 s, and named the faulty service first in 25 of 27 cases. The best other method got 14 of 27.'],
+  ['Is it production-ready?', 'It is a preview. It has been proven on a test cluster with a demo shop; we recommend starting on a staging cluster.'],
+  ['What do I need to run it?', 'A Kubernetes cluster with Prometheus, Loki and Jaeger, plus a Redis and a PostgreSQL that InfraMind can reach. InfraMind itself runs as four pods.'],
+  ['Does my data leave the cluster?', 'Only if you add an LLM key: then each incident\'s evidence is sent to that LLM, with secrets and emails stripped first. Alerts go only to the console or the webhook you set up.'],
   ['Is it free?', 'Yes. It is open source under the MIT license.'],
 ]
 
 function Faq() {
+  const [open, setOpen] = useState(0)
   return (
     <>
       <Label id="faq">FAQ</Label>
       <section className="faqx">
-        <div className="faq-band grain grain-grey">
-          <SelectBox><h2 className="h2">Questions, <Hl>answered.</Hl></h2></SelectBox>
-        </div>
-        <div className="qcards" data-reveal>
-          {FAQ.map(([q, a], i) => (
-            <article className="qcard" key={q}>
-              <div className="qcard-head">
-                <span className="q-ava mono">Q{i + 1}</span>
-                <p className="q-q">{q}</p>
-              </div>
-              <p className="q-a">{a}</p>
-            </article>
-          ))}
+        <div className="wrap faq-grid">
+          <div className="faq-side" data-reveal>
+            <p className="eyebrow"><Icon name="list" />Before you install</p>
+            <h2 className="h2">Questions, <Hl>answered.</Hl></h2>
+            <p className="faq-lead">What teams ask before they install InfraMind. Anything else is in the docs, or ask us on GitHub.</p>
+            <div className="faq-links">
+              <a href={DOCS} className="btn btn-ink">Read the docs</a>
+              <a href={`${GITHUB}/issues`} className="btn btn-soft">Ask on GitHub</a>
+            </div>
+          </div>
+          <div className="faq-list" data-reveal>
+            {FAQ.map(([q, a], i) => {
+              const isOpen = open === i
+              return (
+                <div className={'faq-item' + (isOpen ? ' open' : '')} key={q}>
+                  <button type="button" className="faq-q" aria-expanded={isOpen} aria-controls={`faq-a-${i}`} id={`faq-q-${i}`}
+                    onClick={() => setOpen(isOpen ? -1 : i)}>
+                    <span className="faq-n mono">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="faq-qt">{q}</span>
+                    <span className="faq-pm" aria-hidden="true" />
+                  </button>
+                  <div className="faq-a" id={`faq-a-${i}`} role="region" aria-labelledby={`faq-q-${i}`}>
+                    <div><p>{a}</p></div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
         </div>
       </section>
     </>
@@ -819,11 +936,10 @@ function Faq() {
 function Closing() {
   return (
     <>
-      <div className="lime-strip grain" aria-hidden="true" />
       <div className="rule-gap" aria-hidden="true"><span /><span /></div>
       <section className="cta">
         <div className="cta-panel grain" data-reveal>
-          <h2 className="cta-h">Trying InfraMind is<br />simple, local, and free.</h2>
+          <h2 className="cta-h">Run InfraMind on<br />your cluster, for free.</h2>
           <div className="ctas center">
             <a href="#quickstart" className="btn btn-ink">Get started</a>
             <TLink href={DOCS} className="on-lime">Read the docs</TLink>

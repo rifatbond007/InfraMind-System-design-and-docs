@@ -23,7 +23,7 @@ Documentation site for InfraMind. The implementation lives in the sibling repo `
 - Every section follows the same pattern: one-line summary with status pills → `Flow` diagram → `PlanBuilt` table → `Details` for depth. Keep the main view short.
 - Write in plain, simple language: one short sentence per summary, plain diagram labels, one short line per `PlanBuilt` row, no file paths in the main view, 2–4 bullets in `Details`.
 - The "Plan" column is PRD v1.1 unless labelled otherwise; note where the July 2026 proposal or a decision in `infraMind/docs/decision-tree.md` changed it.
-- Only state facts that are in the `infraMind` repo. Label development smoke-run numbers as such. Evaluation scores so far come from the dev (tuning) split only: always label them "dev runs" / "tuning scenarios"; there are no final (test-split) results yet.
+- Only state facts that are in the `infraMind` repo. Final results exist (scored once, 7 Dec 2026) in `inframind-core/evaluation/results/final/`: label them "final test"; label dev-split numbers "tuning scenarios". Never round or restate a number that is not in that folder.
 - Use the status vocabulary consistently: `built`, `changed`, `partial`, `blocked`, `planned`, `external`.
 - Colours only through CSS tokens so dark mode keeps working.
 - Diagram motion is CSS only and must stay off under `prefers-reduced-motion`.

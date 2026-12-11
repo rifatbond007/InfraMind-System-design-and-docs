@@ -6,7 +6,7 @@ export default function Testbed() {
       id="testbed"
       eyebrow="Phase P1"
       title="Testbed"
-      tags={[['built', 'Built'], ['changed', 'Stress and network faults not checked']]}
+      tags={[['built', 'Built'], ['built', 'Runs locally or in a Codespace'], ['changed', 'Stress and network faults not checked']]}
       summary="A local Kubernetes cluster with a demo shop, monitoring tools and a fault injector. One command starts it: make up."
     >
       <Flow
@@ -25,9 +25,9 @@ export default function Testbed() {
       />
 
       <PlanBuilt planLabel="Planned" rows={[
-        { name: 'Cluster', plan: 'Kubernetes', status: 'built', built: 'kind, 2 nodes, fits a 7 GiB laptop.' },
+        { name: 'Cluster', plan: 'Kubernetes', status: 'built', built: 'kind, 2 nodes, on a 7 GiB laptop or a GitHub Codespace (D31).' },
         { name: 'Demo app', plan: 'Sock Shop', status: 'changed', built: 'Online Boutique (better tracing).' },
-        { name: 'Monitoring', plan: 'Existing tools', status: 'built', built: 'Prometheus, Loki, Jaeger, Grafana.' },
+        { name: 'Monitoring', plan: 'Existing tools', status: 'built', built: 'Prometheus, Loki, Jaeger, and two Grafana dashboards.' },
         { name: 'Fault injection', plan: 'Chaos Mesh', status: 'changed', built: 'Pod and container faults work. CPU, memory, network not checked yet.' },
       ]} />
 
@@ -47,13 +47,14 @@ export default function Testbed() {
       </div>
 
       <Details title="Health checks and links">
-        <p><b>Latest checks:</b> testbed 6/6, ingestion 5/5 (10 Nov); detection 4/4 (16 Nov).</p>
-        <p>Recordings need steady traffic, so the shop's load generator must be on (it is off by default to save memory).</p>
+        <p><b>Latest check:</b> testbed 6/6 (7 Dec, in the Codespace).</p>
+        <p>Recordings need steady traffic, so the shop's load generator must be on (off by default to save memory). The recorder now refuses to inject a fault when the baseline has fewer than 100 traced calls.</p>
+        <p><b>Grafana:</b> InfraMind / Signals (what goes in) and InfraMind / Incidents (root cause, evidence, summary). Both mark chaos faults, incidents and deploys on every graph.</p>
         <Table head={['Port', 'Tool']} rows={[
-          ['30090', 'Prometheus'], ['30093', 'Alertmanager'], ['30300', 'Grafana (dashboard: InfraMind / Signals)'],
+          ['30090', 'Prometheus'], ['30093', 'Alertmanager'], ['30300', 'Grafana (InfraMind / Signals and Incidents)'],
           ['30686', 'Jaeger'], ['8080', 'InfraMind API'],
         ]} />
-        <p>4 of 11 shop services send no traces, so the service graph is partial.</p>
+        <p>4 of the 10 shop services send no traces, so the service graph is partial.</p>
       </Details>
     </Section>
   )

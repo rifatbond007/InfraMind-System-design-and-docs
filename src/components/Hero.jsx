@@ -10,24 +10,24 @@ const phases = [
   ['P5', 'RCA', 'built'],
   ['P5b', 'LLM explainer', 'built'],
   ['P6', 'Alerting + storage + API', 'built'],
-  ['P7', 'Evaluation (recording started)', 'changed'],
+  ['P7', 'Evaluation (final results)', 'built'],
   ['P8', 'Packaging (Helm)', 'built'],
-  ['P9', 'Paper', 'planned'],
+  ['P9', 'Paper (results drafted)', 'changed'],
 ]
 
 export default function Hero() {
   return (
     <section id="overview">
       <div className="hero">
-        <span className="draft-badge"><span className="dot built" aria-hidden="true" />Build status · 16 Nov 2026</span>
+        <span className="draft-badge"><span className="dot built" aria-hidden="true" />Build status · 11 Dec 2026</span>
         <h1>InfraMind <Hl>system design</Hl></h1>
-        <p className="tagline">Finds the root cause of faults in Kubernetes apps.</p>
+        <p className="tagline">How InfraMind finds the service that broke a Kubernetes app, and how well it does it.</p>
         <p className="hero-goal">When something breaks, InfraMind says <strong>which service caused it</strong>, shows the evidence, and sends <strong>one</strong> alert instead of many.</p>
         <div className="hero-stats">
           <div className="stat"><strong>11 / 12</strong>phases built</div>
-          <div className="stat"><strong>1016</strong>tests passing</div>
-          <div className="stat"><strong>1.5 s</strong>to detect a pod kill<br/>(dev runs; goal &lt; 60 s)</div>
-          <div className="stat"><strong>2 / 13</strong>scenarios recorded</div>
+          <div className="stat"><strong>1115</strong>tests</div>
+          <div className="stat"><strong>92.6%</strong>faulty service ranked first<br/>(final test, 25 of 27)</div>
+          <div className="stat"><strong>15 s</strong>median time to detect<br/>(final test; goal &lt; 60 s)</div>
         </div>
       </div>
 
@@ -42,8 +42,8 @@ export default function Hero() {
       </ol>
 
       <div className="callout built">
-        <b>Real faults recorded (16 Nov).</b> Chaos Mesh now kills pods and containers on the test cluster, and every fault is checked before it is recorded. Two scenarios have 5 clean runs each.
-        <br /><b>Still to do:</b> record the other 11 scenarios, a fault-free run, then the final results and the paper.
+        <b>Final results are in (7 Dec).</b> All 13 runnable scenarios are recorded (5 runs each), plus a 45 minute fault-free run. The test set was scored once, after everything was frozen.
+        <br /><b>Still to do:</b> the rest of the paper, the stress and network faults, and installing on clusters other than our test cluster.
       </div>
 
       <h3 className="h3">Goals vs. what we have today</h3>
@@ -51,18 +51,20 @@ export default function Hero() {
         head={['Goal', 'Target', 'Today']}
         className="targets"
         rows={[
-          ['Time to detect', '< 60 s', <><Pill status="changed">Dev runs</Pill> 0.6–2.4 s</>],
-          ['Alert precision / recall', '≥ 75% / ≥ 70%', <Pill status="planned">Not measured</Pill>],
-          ['Fewer alerts than raw', '≥ 40% fewer', <><Pill status="changed">Unit test</Pill> 6 → 1</>],
-          ['Right root cause (top-1 / top-3)', '≥ 60% / ≥ 75%', <><Pill status="changed">Dev runs, 2 scenarios</Pill> 7/9 · 9/9</>],
-          ['Fault scenarios', '≥ 12', <><Pill status="changed">20 written, 13 can run</Pill></>],
+          ['Time to detect', '< 60 s', <><Pill status="built">Final test</Pill> 15 s median</>],
+          ['Faults detected (recall)', '≥ 70%', <><Pill status="built">Final test</Pill> 27 of 27</>],
+          ['Alert precision', '≥ 75%', <Pill status="planned">Not measured</Pill>],
+          ['Fewer alerts than raw', '≥ 40% fewer', <><Pill status="changed">Unit test only</Pill> 6 → 1</>],
+          ['Right root cause (top-1 / top-3)', '≥ 60% / ≥ 75%', <><Pill status="built">Final test</Pill> 92.6% · 100%</>],
+          ['False alarms', '—', <><Pill status="built">45 min fault-free run</Pill> 1 (1.33 per hour)</>],
+          ['Fault scenarios', '≥ 12', <><Pill status="built">13 scored</Pill> 7 tuning + 6 test</>],
         ]}
       />
-      <p className="note">"Test run" and "dev runs" numbers come from development checks and the tuning (dev) scenarios, not from the final evaluation.</p>
+      <p className="note">"Final test" numbers come from the 6 held-out test scenarios, scored once after all tuning was done. The best other method ranked the faulty service first in 14 of 27.</p>
 
       <Details title="Scope and team">
         <ul>
-          <li>Kubernetes only, on a local test cluster running Google's Online Boutique demo shop (11 services).</li>
+          <li>Kubernetes only. Tested on a local cluster running Google's Online Boutique demo shop (10 services and Redis); the Helm chart installs it on any cluster.</li>
           <li>Out of scope: cloud, VMs, Datadog/PagerDuty, auto-fixing, production scale.</li>
           <li>The LLM only writes the explanation. It never picks the root cause (D1).</li>
         </ul>
