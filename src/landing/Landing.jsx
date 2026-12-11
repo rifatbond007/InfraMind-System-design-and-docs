@@ -264,19 +264,23 @@ function Hero() {
 
 /* ───────────────────────── Product intro + product blocks ───────────────────────── */
 
-// "From a flood of signals to one answer", animated: grey signals pour in from the four sources,
-// Detect lights up, one yellow incident moves through Group and Rank, and a single alert comes
-// out. Loops through three example incidents. Example data only; no counts are shown.
+// "From a flood of signals to one answer", animated: grey signals stream in from the four
+// sources, Detect lights up, one yellow incident travels through Group and Rank along the centre
+// line, and a single alert comes out. Loops over three example incidents. Example data only.
+const SF_W = 1200
+const SF_H = 300
+const SF_MID = 150
 const SF_SRC = [['bars', 'Prometheus'], ['list', 'Loki'], ['graph', 'Jaeger'], ['bolt', 'Alertmanager']]
-const SF_Y = [40, 112, 184, 256]
-const SF_PIPE = 148
+const SF_Y = [45, 115, 185, 255]
 const SF_STAGES = [['pulse', 'Detect', 330], ['merge', 'Group', 520], ['scale', 'Rank', 710]]
+const SF_STAGE_W = 130
+const SF_CARD_X = 900
 const SF_SCENES = [
   ['cartservice', 'Errors rose first, then checkout calls to it failed.'],
   ['redis-cart', 'The pod was killed, then cartservice errors followed.'],
   ['productcatalogservice', 'Calls to it slowed down before the frontend did.'],
 ]
-const SF_MS = [0, 1900, 2600, 3300, 4100, 7600] // flood, detect, group, rank, alert, next
+const SF_MS = [0, 1800, 2600, 3400, 4200, 8200] // flood, detect, group, rank, alert, next
 
 function useSignalLoop() {
   const ref = useRef(null)
@@ -295,45 +299,64 @@ function useSignalLoop() {
   useEffect(() => {
     if (reduced) { setPhase(4); return }
     if (!visible) return
-    const lead = run === 0 ? 600 : 0
+    const lead = run === 0 ? 700 : 0
     const timers = SF_MS.slice(1, 5).map((ms, k) => setTimeout(() => setPhase(k + 1), ms + lead))
     timers.push(setTimeout(() => { setPhase(0); setRun(r => r + 1) }, SF_MS[5] + lead))
     return () => timers.forEach(clearTimeout)
   }, [visible, run, reduced])
-  return { ref, shown: shown || reduced, phase, run, scene: SF_SCENES[run % SF_SCENES.length] }
+  return { ref, shown: shown || reduced, reduced, phase, run, scene: SF_SCENES[run % SF_SCENES.length] }
 }
 
-function SignalFlow() {
-  const { ref, shown, phase, run, scene } = useSignalLoop()
-  const srcPath = y => `M200 ${y} C270 ${y} 270 ${SF_PIPE} 330 ${SF_PIPE}`
+// A grey signal that keeps flowing along a path (SMIL, loops on its own).
+function Stream({ path, begin, dur = 2.4 }) {
   return (
-    <div className={'sflow' + (shown ? ' on' : '') + ' p' + phase} ref={ref} aria-label="Signals from Prometheus, Loki, Jaeger and Alertmanager become one incident and one alert">
-      <div className="sflow-stage">
-        <svg className="sflines" viewBox="0 0 1200 296" aria-hidden="true">
+    <rect className="spacket" width="7" height="7" x="-3.5" y="-3.5" opacity="0">
+      <animateMotion dur={`${dur}s`} begin={`${begin}s`} repeatCount="indefinite" path={path} calcMode="spline" keyTimes="0;1" keySplines=".45 0 .55 1" />
+      <animate attributeName="opacity" dur={`${dur}s`} begin={`${begin}s`} repeatCount="indefinite" values="0;1;1;0" keyTimes="0;.12;.85;1" />
+    </rect>
+  )
+}
+
+const sfX = v => pct(v, SF_W)
+const sfY = v => pct(v, SF_H)
+
+function SignalFlow() {
+  const { ref, shown, reduced, phase, run, scene } = useSignalLoop()
+  const srcPath = y => `M190 ${y} C262 ${y} 258 ${SF_MID} 330 ${SF_MID}`
+  const centre = k => SF_STAGES[k][2] + SF_STAGE_W / 2
+  const hops = [[centre(0), centre(1)], [centre(1), centre(2)], [centre(2), SF_CARD_X + 6]]
+  return (
+    <div className={'sflow' + (shown ? ' on' : '') + ' p' + phase} ref={ref}>
+      <div className="sflow-stage" role="img" aria-label="Signals from Prometheus, Loki, Jaeger and Alertmanager are detected, grouped and ranked into one alert">
+        <svg className="sflines" viewBox={`0 0 ${SF_W} ${SF_H}`} preserveAspectRatio="none" aria-hidden="true">
           {SF_Y.map((y, k) => <path key={k} className="sl draw" style={{ '--i': k }} d={srcPath(y)} />)}
-          <path className="sl draw" style={{ '--i': 4 }} d={`M330 ${SF_PIPE} H880`} />
-          <path className={'sl hot' + (phase >= 2 ? ' go' : '')} key={`h${run}`} d={`M430 ${SF_PIPE} H880`} />
-          {phase === 0 && SF_Y.flatMap((y, k) => [0, 1, 2].map(j => (
-            <Packet key={`${run}-${k}-${j}`} path={srcPath(y) + ' H400'} delay={k * 120 + j * 480} grey />
+          <path className="sl draw" style={{ '--i': 4 }} d={`M330 ${SF_MID} H${SF_CARD_X}`} />
+          {hops.map(([a, b], k) => (
+            <path key={`h${run}-${k}`} className={'sl hot' + (phase >= k + 2 ? ' go' : '')} d={`M${a} ${SF_MID} H${b}`} />
+          ))}
+          {shown && !reduced && SF_Y.flatMap((y, k) => [0, 1, 2].map(j => (
+            <Stream key={`${k}-${j}`} path={srcPath(y)} begin={k * 0.35 + j * 0.8} />
           )))}
+          {phase >= 2 && phase <= 4 && (
+            <Packet key={`p${run}-${phase}`} path={`M${hops[phase - 2][0]} ${SF_MID} H${hops[phase - 2][1]}`} dur={0.7} big />
+          )}
         </svg>
         {SF_SRC.map(([ic, label], k) => (
-          <span key={label} className="spill src" style={{ left: pct(0, 1200), top: pct(SF_Y[k] - 16, 296), width: pct(200, 1200), '--i': k }}>
-            <Icon name={ic} />{label}
+          <span key={label} className="spill src" style={{ left: 0, top: sfY(SF_Y[k]), width: sfX(190), '--i': k }}>
+            <Icon name={ic} />{label}<span className="slive" />
           </span>
         ))}
         {SF_STAGES.map(([ic, label, x], k) => (
-          <span key={label} className={'spill stage' + (phase >= k + 1 ? ' lit' : '')} style={{ left: pct(x, 1200), top: pct(SF_PIPE - 16, 296), width: pct(130, 1200), '--i': k + 4 }}>
+          <span key={label} className={'spill stage' + (phase >= k + 1 ? ' lit' : '')} style={{ left: sfX(x), top: sfY(SF_MID), width: sfX(SF_STAGE_W), '--i': k + 4 }}>
             <Icon name={ic} />{label}
           </span>
         ))}
-        <div className={'salert' + (phase >= 4 ? ' in' : '')} key={`a${run}`} style={{ left: pct(880, 1200), top: pct(SF_PIPE - 70, 296), width: pct(320, 1200) }}>
+        <div className={'salert' + (phase >= 4 ? ' in' : '')} key={`a${run}`} style={{ left: sfX(SF_CARD_X), top: sfY(SF_MID), width: sfX(SF_W - SF_CARD_X) }}>
           <p className="salert-head"><span className="sdot" />1 alert<span className="salert-tag mono">example</span></p>
-          <p className="salert-body">Likely root cause: <b>{scene[0]}</b>. {scene[1]}</p>
+          <p className="salert-body">Likely root cause: <b className="sroot">{scene[0]}</b>. {scene[1]}</p>
         </div>
-        <p className="scap left" style={{ left: 0, top: pct(286, 296) }}>Many signals in</p>
-        <p className="scap right" style={{ right: 0, top: pct(286, 296) }}>One alert out</p>
       </div>
+      <div className="scaps"><span>Many signals in</span><span>Detected, grouped, ranked</span><span>One alert out</span></div>
     </div>
   )
 }
@@ -558,7 +581,7 @@ function useFlowLoop() {
 }
 
 // A small square that runs along an SVG path once (SMIL motion, started on mount).
-function Packet({ path, delay = 0, grey = false }) {
+function Packet({ path, delay = 0, grey = false, dur = 1.3, big = false }) {
   const ref = useRef(null)
   useEffect(() => {
     const g = ref.current
@@ -568,9 +591,9 @@ function Packet({ path, delay = 0, grey = false }) {
   }, [delay])
   return (
     <g ref={ref}>
-      <rect className={'fpacket' + (grey ? ' grey' : '')} width="8" height="8" x="-4" y="-4" opacity="0">
-        <animateMotion dur="1.3s" begin="indefinite" fill="freeze" path={path} calcMode="spline" keyTimes="0;1" keySplines=".5 0 .3 1" />
-        <animate attributeName="opacity" dur="1.3s" begin="indefinite" fill="freeze" values="1;1;0" keyTimes="0;.9;1" />
+      <rect className={'fpacket' + (grey ? ' grey' : '') + (big ? ' big' : '')} width={big ? 12 : 8} height={big ? 12 : 8} x={big ? -6 : -4} y={big ? -6 : -4} opacity="0">
+        <animateMotion dur={`${dur}s`} begin="indefinite" fill="freeze" path={path} calcMode="spline" keyTimes="0;1" keySplines=".5 0 .3 1" />
+        <animate attributeName="opacity" dur={`${dur}s`} begin="indefinite" fill="freeze" values="1;1;0" keyTimes="0;.9;1" />
       </rect>
     </g>
   )
