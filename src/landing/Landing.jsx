@@ -822,7 +822,6 @@ function Faq() {
 function Closing() {
   return (
     <>
-      <div className="lime-strip grain" aria-hidden="true" />
       <div className="rule-gap" aria-hidden="true"><span /><span /></div>
       <section className="cta">
         <div className="cta-panel grain" data-reveal>
