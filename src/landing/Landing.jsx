@@ -771,7 +771,8 @@ function DotWave() {
       const density = Math.min(1, 0.35 + (h - fromBottom) / 9)
       if (!top && r() > density) continue
       if (top && r() > 0.45) continue
-      dots.push(<rect key={`${c}-${y}`} x={c * s} y={y * s} width={top ? 5 : 4} height={top ? 5 : 4} className={top ? 'dw-hot' : fromBottom < 6 ? 'dw-deep' : 'dw'} />)
+      dots.push(<rect key={`${c}-${y}`} x={c * s} y={y * s} width={top ? 5 : 4} height={top ? 5 : 4} className={top ? 'dw-hot' : fromBottom < 6 ? 'dw-deep' : 'dw'}
+        style={top ? { animationDelay: `${(-r() * 6).toFixed(2)}s`, animationDuration: `${(3.5 + r() * 3).toFixed(2)}s` } : undefined} />)
     }
   }
   return <svg className="dotwave" viewBox={`0 0 ${cols * s} ${rows * s}`} preserveAspectRatio="none" aria-hidden="true">{dots}</svg>

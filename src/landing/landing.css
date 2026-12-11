@@ -473,6 +473,9 @@ ul, ol { list-style: none; }
 .dw { fill: var(--dw); }
 .dw-deep { fill: var(--dw-deep); }
 .dw-hot { fill: var(--dw-hot); }
+.dotwave .dw-hot { animation: dw-blink 5s ease-in-out infinite; }
+@keyframes dw-blink { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .dotwave .dw-hot { animation: none; } }
 .cells4, .cells3 { display: grid; border: 1px solid var(--line); }
 .cells4 { grid-template-columns: repeat(4, 1fr); }
 .cells3 { grid-template-columns: repeat(3, 1fr); margin-top: 64px; }
