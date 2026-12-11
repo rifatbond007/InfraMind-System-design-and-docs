@@ -250,7 +250,7 @@ function Hero() {
       <div className="hero-split wrap-wide">
         <div className="hero-copy" data-reveal>
           <h1 className="hero-h1">Know which service broke,<br /><Hl>the moment</Hl> it breaks.</h1>
-          <p className="hero-sub">InfraMind plugs into the Prometheus, Loki and Jaeger already running on your Kubernetes cluster. When something fails, it finds the service that caused it and sends one alert with the evidence. Install it with one Helm chart.</p>
+          <p className="hero-sub">InfraMind finds the service behind every Kubernetes incident and sends one alert with the evidence.</p>
           <div className="ctas">
             <a href="#quickstart" className="btn btn-ink">Install on your cluster</a>
             <a href={DOCS} className="btn btn-soft">Read the docs</a>
