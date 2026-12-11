@@ -264,12 +264,87 @@ function Hero() {
 
 /* ───────────────────────── Product intro + product blocks ───────────────────────── */
 
+// "From a flood of signals to one answer", animated: grey signals pour in from the four sources,
+// Detect lights up, one yellow incident moves through Group and Rank, and a single alert comes
+// out. Loops through three example incidents. Example data only; no counts are shown.
+const SF_SRC = [['bars', 'Prometheus'], ['list', 'Loki'], ['graph', 'Jaeger'], ['bolt', 'Alertmanager']]
+const SF_Y = [40, 112, 184, 256]
+const SF_PIPE = 148
+const SF_STAGES = [['pulse', 'Detect', 330], ['merge', 'Group', 520], ['scale', 'Rank', 710]]
+const SF_SCENES = [
+  ['cartservice', 'Errors rose first, then checkout calls to it failed.'],
+  ['redis-cart', 'The pod was killed, then cartservice errors followed.'],
+  ['productcatalogservice', 'Calls to it slowed down before the frontend did.'],
+]
+const SF_MS = [0, 1900, 2600, 3300, 4100, 7600] // flood, detect, group, rank, alert, next
+
+function useSignalLoop() {
+  const ref = useRef(null)
+  const [visible, setVisible] = useState(false)
+  const [shown, setShown] = useState(false)
+  const [phase, setPhase] = useState(0)
+  const [run, setRun] = useState(0)
+  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') { setShown(true); setVisible(true); return }
+    const io = new IntersectionObserver(([e]) => { setVisible(e.isIntersecting); if (e.isIntersecting) setShown(true) }, { threshold: 0.3 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  useEffect(() => {
+    if (reduced) { setPhase(4); return }
+    if (!visible) return
+    const lead = run === 0 ? 600 : 0
+    const timers = SF_MS.slice(1, 5).map((ms, k) => setTimeout(() => setPhase(k + 1), ms + lead))
+    timers.push(setTimeout(() => { setPhase(0); setRun(r => r + 1) }, SF_MS[5] + lead))
+    return () => timers.forEach(clearTimeout)
+  }, [visible, run, reduced])
+  return { ref, shown: shown || reduced, phase, run, scene: SF_SCENES[run % SF_SCENES.length] }
+}
+
+function SignalFlow() {
+  const { ref, shown, phase, run, scene } = useSignalLoop()
+  const srcPath = y => `M200 ${y} C270 ${y} 270 ${SF_PIPE} 330 ${SF_PIPE}`
+  return (
+    <div className={'sflow' + (shown ? ' on' : '') + ' p' + phase} ref={ref} aria-label="Signals from Prometheus, Loki, Jaeger and Alertmanager become one incident and one alert">
+      <div className="sflow-stage">
+        <svg className="sflines" viewBox="0 0 1200 296" aria-hidden="true">
+          {SF_Y.map((y, k) => <path key={k} className="sl draw" style={{ '--i': k }} d={srcPath(y)} />)}
+          <path className="sl draw" style={{ '--i': 4 }} d={`M330 ${SF_PIPE} H880`} />
+          <path className={'sl hot' + (phase >= 2 ? ' go' : '')} key={`h${run}`} d={`M430 ${SF_PIPE} H880`} />
+          {phase === 0 && SF_Y.flatMap((y, k) => [0, 1, 2].map(j => (
+            <Packet key={`${run}-${k}-${j}`} path={srcPath(y) + ' H400'} delay={k * 120 + j * 480} grey />
+          )))}
+        </svg>
+        {SF_SRC.map(([ic, label], k) => (
+          <span key={label} className="spill src" style={{ left: pct(0, 1200), top: pct(SF_Y[k] - 16, 296), width: pct(200, 1200), '--i': k }}>
+            <Icon name={ic} />{label}
+          </span>
+        ))}
+        {SF_STAGES.map(([ic, label, x], k) => (
+          <span key={label} className={'spill stage' + (phase >= k + 1 ? ' lit' : '')} style={{ left: pct(x, 1200), top: pct(SF_PIPE - 16, 296), width: pct(130, 1200), '--i': k + 4 }}>
+            <Icon name={ic} />{label}
+          </span>
+        ))}
+        <div className={'salert' + (phase >= 4 ? ' in' : '')} key={`a${run}`} style={{ left: pct(880, 1200), top: pct(SF_PIPE - 70, 296), width: pct(320, 1200) }}>
+          <p className="salert-head"><span className="sdot" />1 alert<span className="salert-tag mono">example</span></p>
+          <p className="salert-body">Likely root cause: <b>{scene[0]}</b>. {scene[1]}</p>
+        </div>
+        <p className="scap left" style={{ left: 0, top: pct(286, 296) }}>Many signals in</p>
+        <p className="scap right" style={{ right: 0, top: pct(286, 296) }}>One alert out</p>
+      </div>
+    </div>
+  )
+}
+
 function Intro() {
   return (
     <>
       <Label id="product" edge="lime left">Product</Label>
       <section className="intro">
         <SelectBox><h2 className="h2">From a flood of signals to <Hl>one answer,</Hl><br />with the proof behind it.</h2></SelectBox>
+        <div className="wrap" data-reveal><SignalFlow /></div>
         <div className="intro-foot" data-reveal>
           <p className="intro-sub">Detection, grouping, root cause ranking and alerting in one open source service you run on your own Kubernetes cluster.</p>
           <a href="#rca" className="btn btn-ink">See how it ranks</a>
@@ -483,7 +558,7 @@ function useFlowLoop() {
 }
 
 // A small square that runs along an SVG path once (SMIL motion, started on mount).
-function Packet({ path, delay = 0 }) {
+function Packet({ path, delay = 0, grey = false }) {
   const ref = useRef(null)
   useEffect(() => {
     const g = ref.current
@@ -493,7 +568,7 @@ function Packet({ path, delay = 0 }) {
   }, [delay])
   return (
     <g ref={ref}>
-      <rect className="fpacket" width="8" height="8" x="-4" y="-4" opacity="0">
+      <rect className={'fpacket' + (grey ? ' grey' : '')} width="8" height="8" x="-4" y="-4" opacity="0">
         <animateMotion dur="1.3s" begin="indefinite" fill="freeze" path={path} calcMode="spline" keyTimes="0;1" keySplines=".5 0 .3 1" />
         <animate attributeName="opacity" dur="1.3s" begin="indefinite" fill="freeze" values="1;1;0" keyTimes="0;.9;1" />
       </rect>
