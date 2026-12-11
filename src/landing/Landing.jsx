@@ -151,7 +151,6 @@ function Collage() {
           )
         })}
       </div>
-      <p className="collage-note mono">Example data</p>
     </div>
   )
 }
@@ -352,7 +351,7 @@ function SignalFlow() {
           </span>
         ))}
         <div className={'salert' + (phase >= 4 ? ' in' : '')} key={`a${run}`} style={{ left: sfX(SF_CARD_X), top: sfY(SF_MID), width: sfX(SF_W - SF_CARD_X) }}>
-          <p className="salert-head"><span className="sdot" />1 alert<span className="salert-tag mono">example</span></p>
+          <p className="salert-head"><span className="sdot" />1 alert</p>
           <p className="salert-body">Likely root cause: <b className="sroot">{scene[0]}</b>. {scene[1]}</p>
         </div>
       </div>
@@ -393,7 +392,7 @@ const Badge = ({ t, c }) => <span className={'peek-badge is-' + c}>{t}</span>
 
 function IncidentsWin() {
   return (
-    <Win title="Incidents" sub="Example data · grouped from many signals" action="Acknowledge">
+    <Win title="Incidents" sub="Grouped from many signals" action="Acknowledge">
       <div className="wt">
         <div className="wr wh" style={{ '--g': '1.4fr 1fr .8fr .9fr' }}><span>Incident</span><span>Severity</span><span>Services</span><span>Status</span></div>
         <div className="wr" style={{ '--g': '1.4fr 1fr .8fr .9fr' }}><span>checkout path</span><span><Badge t="critical" c="red" /></span><span className="dim">3</span><span><Badge t="open" c="amber" /></span></div>
@@ -411,7 +410,7 @@ function RcaWin() {
   const rows = [['cartservice', '0.82', 2, 'ev-3'], ['redis-cart', '0.57', 3, 'ev-5'], ['checkoutservice', '0.31', 1, 'ev-1']]
   const g = { '--g': '28px 1.6fr .8fr .6fr .8fr' }
   return (
-    <Win title="Likely root cause" sub="Example data · incident: checkout path">
+    <Win title="Likely root cause" sub="Incident: checkout path">
       <div className="wt">
         <div className="wr wh" style={g}><span>#</span><span>Service</span><span>Score</span><span>Depth</span><span>Evidence</span></div>
         {rows.map(([s, sc, d, ev], i) => (
@@ -433,7 +432,7 @@ function RcaWin() {
 
 function AlertWin() {
   return (
-    <Win title="Alert · checkout path" sub="Example data · critical · 3 services" action="Resolve">
+    <Win title="Alert · checkout path" sub="Critical · 3 services" action="Resolve">
       <div className="wsum">
         <p className="wfeed-label">Summary</p>
         <p className="wsum-text">cartservice errors rose first <span className="cite">ev-3</span>, then checkout calls to it failed <span className="cite">ev-5</span>.</p>
@@ -626,7 +625,7 @@ function BrokerFlow() {
     <div className={'bflow' + (shown ? ' on' : '') + ' p' + phase} ref={ref}>
       <div className="bflow-stage">
         <div className="fcard">
-          <div className="fcard-head"><span className="dim">#</span><span className="fcard-ch" key={s.ch}>{s.ch}</span><span className="fcard-tag mono">example</span></div>
+          <div className="fcard-head"><span className="dim">#</span><span className="fcard-ch" key={s.ch}>{s.ch}</span></div>
           <div className="fcard-body" key={run}>
             <div className="fmsg">
               <span className="fava am" aria-hidden="true"><Icon name="bolt" size={16} /></span>
