@@ -531,9 +531,9 @@ function PixelSteps({ at }) {
   )
 }
 
-// The request path, looped like infisical.com's broker flow: an alert lands in a channel, InfraMind
+// The request path, looped like infisical.com's broker flow: an alert arrives in the alert feed, InfraMind
 // reads through read-only access and redaction (every call logged), the data sources light up, and the
-// answer goes back to the channel. All messages are example data.
+// answer comes back as one alert. All messages are example data; there is no chat integration yet.
 const FLOW_SCENES = [
   {
     ch: 'checkout', time: '10:42 AM', alert: 'Error rate on checkoutservice is over its threshold.',
@@ -625,13 +625,13 @@ function BrokerFlow() {
     <div className={'bflow' + (shown ? ' on' : '') + ' p' + phase} ref={ref}>
       <div className="bflow-stage">
         <div className="fcard">
-          <div className="fcard-head"><span className="dim">#</span><span className="fcard-ch" key={s.ch}>{s.ch}</span></div>
+          <div className="fcard-head"><span className="dim">Alerts ·</span><span className="fcard-ch" key={s.ch}>{s.ch}</span></div>
           <div className="fcard-body" key={run}>
             <div className="fmsg">
               <span className="fava am" aria-hidden="true"><Icon name="bolt" size={16} /></span>
               <div>
                 <p className="fmeta"><b>Alertmanager</b><span className="dim">{s.time}</span></p>
-                <p className="ftext"><span className="fmention">@InfraMind</span> {s.alert}</p>
+                <p className="ftext">{s.alert}</p>
               </div>
             </div>
             <div className={'fmsg reply' + (phase >= 1 ? ' in' : '')}>
