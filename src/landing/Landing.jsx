@@ -892,23 +892,39 @@ const FAQ = [
 ]
 
 function Faq() {
+  const [open, setOpen] = useState(0)
   return (
     <>
       <Label id="faq">FAQ</Label>
       <section className="faqx">
-        <div className="faq-band grain grain-grey">
-          <SelectBox><h2 className="h2">Questions, <Hl>answered.</Hl></h2></SelectBox>
-        </div>
-        <div className="qcards" data-reveal>
-          {FAQ.map(([q, a], i) => (
-            <article className="qcard" key={q}>
-              <div className="qcard-head">
-                <span className="q-ava mono">Q{i + 1}</span>
-                <p className="q-q">{q}</p>
-              </div>
-              <p className="q-a">{a}</p>
-            </article>
-          ))}
+        <div className="wrap faq-grid">
+          <div className="faq-side" data-reveal>
+            <p className="eyebrow"><Icon name="list" />Before you install</p>
+            <h2 className="h2">Questions, <Hl>answered.</Hl></h2>
+            <p className="faq-lead">What teams ask before they install InfraMind. Anything else is in the docs, or ask us on GitHub.</p>
+            <div className="faq-links">
+              <a href={DOCS} className="btn btn-ink">Read the docs</a>
+              <a href={`${GITHUB}/issues`} className="btn btn-soft">Ask on GitHub</a>
+            </div>
+          </div>
+          <div className="faq-list" data-reveal>
+            {FAQ.map(([q, a], i) => {
+              const isOpen = open === i
+              return (
+                <div className={'faq-item' + (isOpen ? ' open' : '')} key={q}>
+                  <button type="button" className="faq-q" aria-expanded={isOpen} aria-controls={`faq-a-${i}`} id={`faq-q-${i}`}
+                    onClick={() => setOpen(isOpen ? -1 : i)}>
+                    <span className="faq-n mono">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="faq-qt">{q}</span>
+                    <span className="faq-pm" aria-hidden="true" />
+                  </button>
+                  <div className="faq-a" id={`faq-a-${i}`} role="region" aria-labelledby={`faq-q-${i}`}>
+                    <div><p>{a}</p></div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
         </div>
       </section>
     </>
