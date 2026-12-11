@@ -689,13 +689,13 @@ function Numbers() {
   ]
   return (
     <>
-      <Label id="numbers" edge="lime right">Open source</Label>
+      <Label id="numbers" edge="lime right">Results</Label>
       <section className="nums">
         <div className="wrap">
           <div className="split-head" data-reveal>
             <div>
               <p className="eyebrow"><Icon name="map" />Measured on a fault injection benchmark</p>
-              <h2 className="h2">Many signals in.<br />Only <Hl>one alert</Hl> out.</h2>
+              <h2 className="h2">Tested by <Hl>breaking things</Hl><br />on purpose.</h2>
             </div>
             <a href={GITHUB} className="btn btn-ink">View on GitHub</a>
           </div>
@@ -718,9 +718,9 @@ function Numbers() {
 
 function Quickstart() {
   const steps = [
-    ['Get the chart', 'git clone https://github.com/rifatbond007/inframind-core', 'The Helm chart lives in the repo; the image is public at ghcr.io/rifatbond007/inframind-core.'],
-    ['Point it at your stack', 'helm install inframind inframind-core/deploy/helm/inframind --set image.tag=dev -f my-values.yaml', 'In my-values.yaml set your Prometheus, Loki, Jaeger, Redis and Postgres addresses and the namespaces to watch. An LLM key is optional.'],
-    ['See incidents', 'kubectl port-forward svc/inframind-api 8080', 'Then open localhost:8080/incidents. Just want to try it? make up runs everything on a local test cluster.'],
+    ['Get the chart', 'git clone https://github.com/rifatbond007/inframind-core', 'Clone the repo for the Helm chart. The image is already public on GHCR.'],
+    ['Point it at your stack', 'helm install inframind inframind-core/deploy/helm/inframind --set image.tag=dev -f my-values.yaml', 'Put your Prometheus, Loki, Jaeger, Redis and Postgres addresses in my-values.yaml, then install.'],
+    ['See incidents', 'kubectl port-forward svc/inframind-api 8080', 'Open localhost:8080/incidents. Only want to try it? make up starts a local test cluster.'],
   ]
   return (
     <>
@@ -788,6 +788,8 @@ const FAQ = [
   ['Can I run it on my own cluster?', 'Yes. Install the Helm chart and point it at your Prometheus, Loki, Jaeger, Redis and Postgres. It asks only for read-only access and runs as four pods. Installing on clusters other than our test cluster is new, so please tell us how it goes.'],
   ['Has it been tested on real failures?', 'Yes. We broke real services on purpose (killed pods and containers, broke configurations) and scored InfraMind against five other methods. On the final test set it detected every fault, with a median of 15 s, and named the faulty service first in 25 of 27 cases. The best other method got 14 of 27.'],
   ['Is it production-ready?', 'It is a preview. It has been proven on a test cluster with a demo shop; we recommend starting on a staging cluster.'],
+  ['What do I need to run it?', 'A Kubernetes cluster with Prometheus, Loki and Jaeger, plus a Redis and a PostgreSQL that InfraMind can reach. InfraMind itself runs as four pods.'],
+  ['Does my data leave the cluster?', 'Only if you add an LLM key: then each incident\'s evidence is sent to that LLM, with secrets and emails stripped first. Alerts go only to the console or the webhook you set up.'],
   ['Is it free?', 'Yes. It is open source under the MIT license.'],
 ]
 

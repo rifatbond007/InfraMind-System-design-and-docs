@@ -458,9 +458,9 @@ ul, ol { list-style: none; }
 .story.s0 { background: radial-gradient(60% 60% at 80% 70%, var(--g-dark-b), transparent 70%), linear-gradient(160deg, var(--g-dark-a), var(--g-dark-c)); color: #f2f2f2; border-color: transparent; }
 .story.s1 { background: linear-gradient(160deg, #f4f5f7, #dfe2e6); color: #171717; }
 .story.s2 { background: radial-gradient(70% 70% at 0% 0%, #ffd2bd, transparent 70%), linear-gradient(160deg, #ffe7ef, #fbd0dc 60%, #f6f0ff); color: #171717; }
-.command { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 6px 0 14px; background: #0e1014; color: #ebebeb; font-size: 13px; min-width: 0; }
-.command .prompt { color: #dbf530; font-family: var(--mono); }
-.command code { flex: 1; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.command { display: flex; align-items: flex-start; gap: 10px; min-height: 42px; padding: 6px 6px 6px 14px; background: #0e1014; color: #ebebeb; font-size: 13px; min-width: 0; }
+.command .prompt { color: #dbf530; font-family: var(--mono); line-height: 30px; }
+.command code { flex: 1; min-width: 0; padding: 6px 0; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; }
 .command .copy { width: 30px; height: 30px; display: grid; place-items: center; color: #adaeb0; transition: color .15s, background-color .15s; }
 .command .copy:hover { color: #ffffff; background: #1e1f22; }
 
